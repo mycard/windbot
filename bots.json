@@ -326,8 +326,13 @@
       },
       {
         "name": "偷摸灵兽幽灵",
-        "deck": "ChaosRitual",
+        "deck": "Ashtra",
         "dialog": "soyorin.zh-TW"
+      },
+      {
+        "name": "白神",
+        "deck": "SirokamiDarkMagician",
+        "dialog": "sirokami.zh-CN"
       }
     ]
 }
