@@ -36,7 +36,7 @@ build:
 docker:
   stage: build
   tags: 
-    - docker
+    - buildkit
   script:
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
     - docker buildx build --push --pull --no-cache -t $CONTAINER_TEST_IMAGE .
@@ -56,7 +56,7 @@ upload_to_minio:
 deploy_docker:
   stage: deploy
   tags: 
-    - docker
+    - buildkit
   script:
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
     - docker buildx imagetools create --prefer-index=false -t "$CONTAINER_RELEASE_IMAGE" "$CONTAINER_TEST_IMAGE"
