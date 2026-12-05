@@ -17,7 +17,9 @@ build:
   dependencies: []
   tags:
     - linux
-  image: mono
+  image:
+    name: mirror.gcr.io/library/mono@sha256:34d816779b1248b5cfd095770b64ecbaf1798e2aca693a91c11a018dce9c7ad5
+    pull_policy: if-not-present
   script:
     - sed -i -e '/download.mono-project.com/d' -e 's/deb.debian.org/archive.debian.org/g' /etc/apt/sources.list /etc/apt/sources.list.d/*
     - apt update && apt -y install p7zip-full tar
