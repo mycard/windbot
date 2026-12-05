@@ -1,8 +1,3 @@
-include:
-  - project: mycard/docker-runner-base
-    ref: 27e387481e5d193c9c254938703025c424497ab1
-    file: /.gitlab/buildx.yml
-
 stages:
   - build
   - deploy
@@ -39,13 +34,12 @@ build:
       - dist/
 
 docker:
-  extends: .buildx
   stage: build
   tags: 
-    - k8s-buildx
+    - docker
   script:
-    - docker buildx build --builder ci --push --pull --no-cache -t $CONTAINER_TEST_IMAGE .
-
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - docker buildx build --push --pull --no-cache -t $CONTAINER_TEST_IMAGE .
 upload_to_minio:
   stage: deploy
   dependencies:
@@ -60,12 +54,11 @@ upload_to_minio:
     - master
 
 deploy_docker:
-  extends: .registry
   stage: deploy
   tags: 
-    - k8s-buildx
+    - docker
   script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
     - docker buildx imagetools create --prefer-index=false -t "$CONTAINER_RELEASE_IMAGE" "$CONTAINER_TEST_IMAGE"
   only:
     - master
-
