@@ -74,7 +74,7 @@ upload_to_minio:
     - build
   tags: 
     - linux
-  image: python
+  image: mirror.gcr.io/library/python:latest@sha256:011aa1ec1331c5ebb4a68eb52c64fe5c8d086f3cd7c2b3ea059cf73e17a7a054
   script:
     - pip install -U -i https://mirrors.aliyun.com/pypi/simple/ awscli
     - aws s3 --endpoint=https://minio.mycard.moe:9000 sync dist/ s3://mycard/windbot-mc
