@@ -1,3 +1,8 @@
+include:
+  - project: mycard/docker-ci-template
+    ref: 7df292ab865cd990bfc76a1611c61d2234a2ad67
+    file: /ci/build.yml
+
 stages:
   - build
   - deploy
@@ -35,11 +40,34 @@ build:
 
 docker:
   stage: build
-  tags: 
+  tags:
     - buildkit
+  extends: .docker-ci:build-x86
+  variables:
+    DOCKER_CI_NO_CACHE: 'true'
+    DOCKER_CI_VARIANT: docker
   script:
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
-    - docker buildx build --push --pull --no-cache -t $CONTAINER_TEST_IMAGE .
+    - |
+      docker_ci_context="$(pwd -P)"
+      if [ "$docker_ci_context" = "$CI_PROJECT_DIR" ]; then
+        DOCKER_CI_ROOT=.
+      else
+        DOCKER_CI_ROOT="${docker_ci_context#"$CI_PROJECT_DIR"/}"
+      fi
+      DOCKER_CI_DOCKERFILE="$DOCKER_CI_ROOT/Dockerfile"
+      set -- "$CONTAINER_TEST_IMAGE"
+      docker_ci_target="$1"
+      DOCKER_CI_IMAGE="${docker_ci_target%:*}"
+      DOCKER_CI_BUILD_TAGS=
+      for docker_ci_target in "$@"; do
+        test "${docker_ci_target%:*}" = "$DOCKER_CI_IMAGE"
+        DOCKER_CI_BUILD_TAGS="$DOCKER_CI_BUILD_TAGS ${docker_ci_target##*:}"
+      done
+      cd "$CI_PROJECT_DIR"
+    - !reference ['.docker-ci:build', script]
+  artifacts:
+    paths: []
 upload_to_minio:
   stage: deploy
   dependencies:
