@@ -1,8 +1,10 @@
 include:
   - project: mycard/docker-ci-template
-    ref: 7df292ab865cd990bfc76a1611c61d2234a2ad67
-    file: /ci/build.yml
-
+    ref: v1.0.2
+    file:
+      - /ci/build.yml
+      - /ci/publish.yml
+      - /ci/utility.yml
 stages:
   - build
   - deploy
@@ -47,7 +49,7 @@ docker:
     DOCKER_CI_NO_CACHE: 'true'
     DOCKER_CI_VARIANT: docker
   script:
-    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - !reference [.docker-ci:registry-login, script]
     - |
       docker_ci_context="$(pwd -P)"
       if [ "$docker_ci_context" = "$CI_PROJECT_DIR" ]; then
@@ -82,11 +84,17 @@ upload_to_minio:
     - master
 
 deploy_docker:
+  resource_group: docker-ci-registry
   stage: deploy
   tags: 
     - buildkit
   script:
-    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
-    - docker buildx imagetools create --prefer-index=false -t "$CONTAINER_RELEASE_IMAGE" "$CONTAINER_TEST_IMAGE"
+    - !reference ['.docker-ci:registry-login', script]
+    - |
+      ci_destination="$CONTAINER_RELEASE_IMAGE"
+      DOCKER_CI_IMAGE="${ci_destination%:*}"
+      DOCKER_CI_MANIFEST_TAGS="${ci_destination##*:}"
+      DOCKER_CI_PROMOTE_FROM="$CONTAINER_TEST_IMAGE"
+    - !reference ['.docker-ci:promote', script]
   only:
     - master
