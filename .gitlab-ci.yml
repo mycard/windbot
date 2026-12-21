@@ -30,7 +30,7 @@ build:
     #- rm -rf WindBot/WindBot.exe.config
     - mv -f BotWrapper/bin/Release/Bot.exe .
     - mv -f BotWrapper/bin/Release/bot.conf .
-    - mv -f BotWrapper/BotWrapper.sh ./bot
+    - mv -f BotWrapper/BotWrapper.py ./bot
     - chmod +x ./bot
     - mkdir dist
     - 7z a -mx9 dist/WindBot.7z WindBot Bot.exe bot.conf
