@@ -51,7 +51,7 @@ namespace WindBot.Game
             _ai = new GameAI(Game, _duel);
             _ai.Executor = DecksManager.Instantiate(_ai, _duel);
             Game.SetDeckContext(_ai.Executor.GetType().Name);
-            Deck = Deck.Load(Game.DeckFile ?? _ai.Executor.Deck);
+            Deck = Deck.Load(Game.DeckFile ?? _ai.Executor.Deck, allowPath: Game.DeckFile != null);
 
             _select_hint = 0;
         }
@@ -139,6 +139,7 @@ namespace WindBot.Game
             _messages.Add(GameMessage.Attack, OnAttack);
             _messages.Add(GameMessage.Battle, OnBattle);
             _messages.Add(GameMessage.AttackDisabled, OnAttackDisabled);
+            _messages.Add(GameMessage.DamageStepEnd, OnDamageStepEnd);
             _messages.Add(GameMessage.PosChange, OnPosChange);
             _messages.Add(GameMessage.Chaining, OnChaining);
             _messages.Add(GameMessage.ChainSolving, OnChainSolving);
@@ -198,6 +199,20 @@ namespace WindBot.Game
             _isTag = (mode == 2);
             _ai.Duel.IsNewRule = (duel_rule >= 4);
             _ai.Duel.IsNewRule2020 = (duel_rule >= 5);
+
+            if (Deck == null)
+            {
+                Logger.WriteErrorLine("Deck file not found or unreadable. File: " + (Game.DeckFile ?? _ai.Executor.Deck), null);
+                _ai.OnDeckError(DeckError.File);
+                return;
+            }
+            if (Deck.Cards.Count > 60 || Deck.ExtraCards.Count > 15 || Deck.SideCards.Count > 15)
+            {
+                Logger.WriteErrorLine("Deck is oversized. Main deck count: " + Deck.Cards.Count + ", Extra deck count: " + Deck.ExtraCards.Count + ", Side deck count: " + Deck.SideCards.Count, null);
+                _ai.OnDeckError(DeckError.Oversized);
+                // Continue execution and let the server handle the oversized deck issue.
+            }
+
             BinaryWriter deck = GamePacketFactory.Create(CtosMessage.UpdateDeck);
             deck.Write(Deck.Cards.Count + Deck.ExtraCards.Count);
             deck.Write(Deck.SideCards.Count);
@@ -332,7 +347,7 @@ namespace WindBot.Game
 
         private void OnChat(BinaryReader packet)
         {
-            if (Program.ServerMode) return;
+            if (Config.ServerMode) return;
             int player = packet.ReadUInt16();
             string message = packet.ReadUnicode(256);
             if (player < 4)
@@ -356,22 +371,19 @@ namespace WindBot.Game
             packet.ReadByte();
             packet.ReadByte();
             packet.ReadByte();
-            int pcode = packet.ReadInt32();
+            uint pcode = packet.ReadUInt32();
             Logger.DebugWriteLine("Error message received: " + msg + ", code: " + pcode);
             if (msg == 2) //ERRMSG_DECKERROR
             {
-                int code = pcode & 0xFFFFFFF;
-                int flag = pcode >> 28;
-                if (flag <= 5) //DECKERROR_CARDCOUNT
+                int code = (int)(pcode & 0xFFFFFFF);
+                uint flag = pcode >> 28;
+                if ((flag >= 1 && flag <= 5) || flag == 9) // DECKERROR_LFLIST through CARDCOUNT, or NOTAVAIL
                 {
                     NamedCard card = NamedCard.Get(code);
-                    if (card != null)
-                        _ai.OnDeckError(card.Name);
-                    else
-                        _ai.OnDeckError("Unknown Card");
+                    _ai.OnDeckError(DeckError.Card, card?.Name ?? "Unknown Card");
                 }
                 else
-                    _ai.OnDeckError("DECK");
+                    _ai.OnDeckError(DeckError.Illegal);
             }
             //Connection.Close();
         }
@@ -725,14 +737,13 @@ namespace WindBot.Game
             _duel.LastSummonPlayer = -1;
             _duel.SummoningCards.Clear();
             _duel.LastSummonedCards.Clear();
-            _duel.Fields[0].BattlingMonster = null;
-            _duel.Fields[1].BattlingMonster = null;
-            _duel.Fields[0].UnderAttack = false;
-            _duel.Fields[1].UnderAttack = false;
+            ClearBattleState();
             List<ClientCard> monsters = _duel.Fields[0].GetMonsters();
             foreach (ClientCard monster in monsters)
             {
                 monster.Attacked = false;
+                monster.CanDirectAttack = false;
+                monster.IsLastAttacker = false;
             }
             _select_hint = 0;
             _ai.OnNewPhase();
@@ -940,6 +951,18 @@ namespace WindBot.Game
 
         private void OnAttackDisabled(BinaryReader packet)
         {
+            ClearBattleState();
+        }
+
+        private void OnDamageStepEnd(BinaryReader packet)
+        {
+            ClearBattleState();
+        }
+
+        private void ClearBattleState()
+        {
+            _duel.Fields[0].BattlingMonster = null;
+            _duel.Fields[1].BattlingMonster = null;
             _duel.Fields[0].UnderAttack = false;
             _duel.Fields[1].UnderAttack = false;
         }
@@ -1167,12 +1190,8 @@ namespace WindBot.Game
             }
         }
 
-        private void OnSelectBattleCmd(BinaryReader packet)
+        private void InternalReadActivations(BinaryReader packet, IList<ClientCard> cards, IList<int> descriptions, IList<int> indexes)
         {
-            packet.ReadByte(); // player
-            _duel.BattlePhase = new BattlePhase();
-            BattlePhase battle = _duel.BattlePhase;
-
             int count = packet.ReadByte();
             for (int i = 0; i < count; ++i)
             {
@@ -1183,15 +1202,26 @@ namespace WindBot.Game
                 int desc = packet.ReadInt32();
 
                 ClientCard card = _duel.GetCard(con, loc, seq);
-                if (card != null)
-                {
-                    card.ActionIndex[0] = i;
-                    battle.ActivableCards.Add(card);
-                    battle.ActivableDescs.Add(desc);
-                }
-            }
+                if (card == null) continue;
 
-            count = packet.ReadByte();
+                // A card can appear multiple times even with the same description. Skipped entries still count on the wire.
+                cards.Add(card);
+                descriptions.Add(desc);
+                indexes.Add(i);
+            }
+        }
+
+        private void OnSelectBattleCmd(BinaryReader packet)
+        {
+            // A canceled replay can return to battle commands without entering the damage step.
+            ClearBattleState();
+            packet.ReadByte(); // player
+            _duel.BattlePhase = new BattlePhase();
+            BattlePhase battle = _duel.BattlePhase;
+
+            InternalReadActivations(packet, battle.ActivableCards, battle.ActivableDescs, battle.ActivableIndexes);
+
+            int count = packet.ReadByte();
             for (int i = 0; i < count; ++i)
             {
                 packet.ReadInt32(); // card id
@@ -1204,19 +1234,17 @@ namespace WindBot.Game
                 if (card != null)
                 {
                     card.ActionIndex[1] = i;
-                    if (diratt > 0)
-                        card.CanDirectAttack = true;
-                    else
-                        card.CanDirectAttack = false;
+                    card.CanDirectAttack = diratt > 0;
                     battle.AttackableCards.Add(card);
-                    card.Attacked = false;
                 }
             }
             List<ClientCard> monsters = _duel.Fields[0].GetMonsters();
             foreach (ClientCard monster in monsters)
             {
-                if (!battle.AttackableCards.Contains(monster))
-                    monster.Attacked = true;
+                monster.IsLastAttacker = false;
+                monster.Attacked = !battle.AttackableCards.Contains(monster);
+                if (monster.Attacked)
+                    monster.CanDirectAttack = false;
             }
 
             battle.CanMainPhaseTwo = packet.ReadByte() != 0;
@@ -1548,10 +1576,9 @@ namespace WindBot.Game
 
             _duel.MainPhase = new MainPhase();
             MainPhase main = _duel.MainPhase;
-            int count;
             for (int k = 0; k < 5; k++)
             {
-                count = packet.ReadByte();
+                int count = packet.ReadByte();
                 for (int i = 0; i < count; ++i)
                 {
                     packet.ReadInt32(); // card id
@@ -1581,24 +1608,8 @@ namespace WindBot.Game
                     }
                 }
             }
-            count = packet.ReadByte();
-            for (int i = 0; i < count; ++i)
-            {
-                packet.ReadInt32(); // card id
-                int con = GetLocalPlayer(packet.ReadByte());
-                CardLocation loc = (CardLocation)packet.ReadByte();
-                int seq = packet.ReadByte();
-                int desc = packet.ReadInt32();
 
-                ClientCard card = _duel.GetCard(con, loc, seq);
-                if (card == null) continue;
-                card.ActionIndex[5] = i;
-                if (card.ActionActivateIndex.ContainsKey(desc))
-                    card.ActionActivateIndex.Remove(desc);
-                card.ActionActivateIndex.Add(desc, i);
-                main.ActivableCards.Add(card);
-                main.ActivableDescs.Add(desc);
-            }
+            InternalReadActivations(packet, main.ActivableCards, main.ActivableDescs, main.ActivableIndexes);
 
             main.CanBattlePhase = packet.ReadByte() != 0;
             main.CanEndPhase = packet.ReadByte() != 0;
@@ -1791,7 +1802,11 @@ namespace WindBot.Game
             int desc = packet.ReadInt32();
             int reply;
             if (desc == 30)
+            {
                 reply = _ai.OnSelectBattleReplay() ? 1 : 0;
+                if (reply == 0)
+                    ClearBattleState();
+            }
             else if (desc == 31)
                 reply = _ai.OnSelectBattleDirectAttack() ? 1 : 0;
             else

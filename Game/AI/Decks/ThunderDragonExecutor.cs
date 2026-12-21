@@ -224,86 +224,6 @@ namespace WindBot.Game.AI.Decks
             
             base.OnNewTurn();
         }
-        private bool IsAvailableZone(int seq)
-        {
-            ClientCard card = Bot.MonsterZone[seq];
-            if (seq == 5 && Bot.MonsterZone[6] != null && Bot.MonsterZone[6].Controller == 0) return false;
-            if (seq == 6 && Bot.MonsterZone[5] != null && Bot.MonsterZone[5].Controller == 0) return false;
-            if (card == null) return true;
-            if (card.Controller != 0) return false;
-            if (card.IsFacedown()) return false;
-            if (card.IsDisabled()) return true;
-            if (card.Id == CardId.ThunderDragonColossus
-                || card.Id == CardId.ThunderDragonTitan
-                || card.Id == CardId.UnderworldGoddessoftheClosedWorld
-                || card.Id == CardId.MekkKnightCrusadiaAvramax
-                || card.Id == CardId.AccesscodeTalker
-                || (card.Id == CardId.BowoftheGoddess && card.Attack > 800)
-                || (card.Id == CardId.UnionCarrier && summon_UnionCarrier)) return false;
-            return true;
-        }
-        private bool IsAvailableLinkZone()
-        {
-            int zones = 0;
-            List<ClientCard> cards = Bot.GetMonstersInMainZone().Where(card => card != null && card.IsFaceup()).ToList();
-            foreach (var card in cards)
-            {
-                zones |= card.GetLinkedZones();
-            }
-            ClientCard e_card = Bot.MonsterZone[5];
-            if (e_card != null && e_card.IsFaceup() && e_card.HasType(CardType.Link))
-            {
-                if (e_card.Controller == 0)
-                {
-                    if (e_card.HasLinkMarker(CardLinkMarker.BottomLeft))
-                        zones |= 1 << 0;
-                    if (e_card.HasLinkMarker(CardLinkMarker.Bottom))
-                        zones |= 1 << 1;
-                    if (e_card.HasLinkMarker(CardLinkMarker.BottomRight))
-                        zones |= 1 << 2;
-                }
-                if (e_card.Controller == 1)
-                {
-                    if (e_card.HasLinkMarker(CardLinkMarker.TopLeft))
-                        zones |= 1 << 2;
-                    if (e_card.HasLinkMarker(CardLinkMarker.Top))
-                        zones |= 1 << 1;
-                    if (e_card.HasLinkMarker(CardLinkMarker.TopRight))
-                        zones |= 1 << 0;
-                }
-            }
-            e_card = Bot.MonsterZone[6];
-            if (e_card != null && e_card.IsFaceup() && e_card.HasType(CardType.Link))
-            {
-                if (e_card.Controller == 0)
-                {
-                    if (e_card.HasLinkMarker(CardLinkMarker.BottomLeft))
-                        zones |= 1 << 2;
-                    if (e_card.HasLinkMarker(CardLinkMarker.Bottom))
-                        zones |= 1 << 3;
-                    if (e_card.HasLinkMarker(CardLinkMarker.BottomRight))
-                        zones |= 1 << 4;
-                }
-                if (e_card.Controller == 1)
-                {
-                    if (e_card.HasLinkMarker(CardLinkMarker.TopLeft))
-                        zones |= 1 << 4;
-                    if (e_card.HasLinkMarker(CardLinkMarker.Top))
-                        zones |= 1 << 3;
-                    if (e_card.HasLinkMarker(CardLinkMarker.TopRight))
-                        zones |= 1 << 2;
-                }
-            }
-            zones &= 0x7f;
-            if ((zones & Zones.z0) > 0 && IsAvailableZone(0)) return true;
-            if ((zones & Zones.z1) > 0 && IsAvailableZone(1)) return true;
-            if ((zones & Zones.z2) > 0 && IsAvailableZone(2)) return true;
-            if ((zones & Zones.z3) > 0 && IsAvailableZone(3)) return true;
-            if ((zones & Zones.z4) > 0 && IsAvailableZone(4)) return true;
-            if (IsAvailableZone(5)) return true;
-            if (IsAvailableZone(6)) return true;
-            return false;
-        }
         private void ResetFlag()
         {
             for (int i = 0; i < selectFlag.Count; ++i)
@@ -867,44 +787,16 @@ namespace WindBot.Game.AI.Decks
                 pre_m.Insert(0, Card);
                 List<ClientCard> selectedMaterials = Util.GetLinkMaterials(pre_m, 4, 2, 4)
                     .FirstOrDefault(list => list.Contains(Card));
-                if (selectedMaterials == null) return false;
-                AI.SelectCard(CardId.MekkKnightCrusadiaAvramax);
-                AI.SelectMaterials(selectedMaterials);
-                return true;
-            }
-            else if (Bot.HasInExtra(CardId.KnightmareUnicorn))
-            {
-                if (Bot.Hand.Count <= 0) return false;
-                List<ClientCard> pre_cards = Enemy.GetMonsters();
-                pre_cards.AddRange(Enemy.GetSpells());
-                if (pre_cards.Count(card => card != null && !card.IsShouldNotBeTarget()) <= 0) return false;
-                List<ClientCard> materials_2 = new List<ClientCard>();
-                foreach (var card in Bot.GetMonsters())
-                {
-                    if (card == null) continue;
-                    if (card.Id == CardId.UnionCarrier && summon_UnionCarrier) continue;
-                    if ((GetLinkMark(card.Id) < 3 || (card.Id == CardId.BowoftheGoddess && card.Attack <= 800))
-                        && card.Id != CardId.ThunderDragonTitan
-                        && card.Id != CardId.ThunderDragonColossus && card.IsFaceup() && materials_2.Count(_card => _card != null && _card.Id == card.Id) <= 0)
-                        materials_2.Add(card);
-                }
-                materials_2 = materials_2
-                    .OrderBy(card => card.HasType(CardType.Link) && card.LinkCount == 2 ? 0 : (card.HasType(CardType.Link) ? 2 : 1))
-                    .ThenBy(card => card.Attack)
-                    .ToList();
-                if (materials_2.Count <= 0) return false;
-                List<ClientCard> selectedMaterials = Util.GetLinkMaterials(materials_2, 3, 2, 3)
-                    .FirstOrDefault(list => list.Contains(Card)
-                        && list.Select(card => card.Id).Distinct().Count() == list.Count);
                 if (selectedMaterials != null)
                 {
-                    AI.SelectCard(CardId.KnightmareUnicorn);
+                    AI.SelectCard(CardId.MekkKnightCrusadiaAvramax);
                     AI.SelectMaterials(selectedMaterials);
                     return true;
                 }
             }
-            return false;
+            return DefaultKnightmareUnicornWithIP(DefaultKnightmareUnicornTarget(), IsUnicornMaterial);
         }
+
         private bool AccesscodeTalkerEffect()
         {
             if (ActivateDescription == Util.GetStringId(CardId.AccesscodeTalker, 1))
@@ -967,21 +859,19 @@ namespace WindBot.Game.AI.Decks
             if (Bot.GetMonsters().Count(card => card != null && card.IsFaceup() && card.Id == CardId.BowoftheGoddess && card.Attack <= 800) > 0)
                 materials_3.Add(CardId.BowoftheGoddess);
             if (!summon_UnionCarrier) materials_1.Add(CardId.UnionCarrier);
-            if (Bot.MonsterZone.GetMatchingCardsCount(card => card.IsCode(materials_1) && card.IsFaceup()) >= 2)
-            {
-                AI.SelectMaterials(materials_1);
-                place_Link_4 = true;
-                return true;
-            }
-            else if (Bot.MonsterZone.GetMatchingCardsCount(card => card.IsCode(materials_2) && card.IsFaceup()) > 0
-                && Bot.MonsterZone.GetMatchingCardsCount(card => card.IsCode(materials_3) && card.IsFaceup()) > 0)
+            List<ClientCard> monsters = Bot.GetFaceupMonsters();
+            List<ClientCard> materials = Util.GetLinkMaterials(CardsIdToClientCards(materials_1, monsters, false), 4, 2, 2).FirstOrDefault();
+            if (materials == null)
             {
                 materials_2.AddRange(materials_3);
-                AI.SelectMaterials(materials_2);
-                place_Link_4 = true;
-                return true;
+                materials = Util.GetLinkMaterials(CardsIdToClientCards(materials_2, monsters, false), 4, 2, 2)
+                    .FirstOrDefault(group => group.Any(card => card.IsCode(CardId.KnightmareUnicorn)) &&
+                        group.Any(card => card.IsCode(materials_3)));
             }
-            return false;
+            if (materials == null) return false;
+            AI.SelectMaterials(materials);
+            place_Link_4 = true;
+            return true;
         }
         private bool GEffect()
         {
@@ -1083,24 +973,15 @@ namespace WindBot.Game.AI.Decks
         }
         private bool KnightmareUnicornEffect()
         {
-            if (DefaultCheckWhetherCardIsNegated(Card)) return false;
-            List<ClientCard> cards = new List<ClientCard>();
-            cards.AddRange(Enemy.SpellZone);
-            cards.AddRange(Enemy.MonsterZone);
-            cards = cards.Where(card => card != null && !card.IsShouldNotBeTarget()).ToList();
-            if (cards.Count <= 0) return false;
-            List<int> disCardId = new List<int>();
-            IList<int> repeatId = GetZoneRepeatCardsId(0, Bot.Hand);
-            if (!repeatId.Contains(-1)) disCardId.AddRange(repeatId);
-            foreach (var card in Bot.Hand)
-                if (card != null && card.HasSetcode(0x11c) && card.HasType(CardType.Monster))
-                    disCardId.Add(card.Id);
-            AI.SelectCard(disCardId);
-            cards.Sort(CardContainer.CompareCardAttack);
-            cards.Reverse();
-            AI.SelectNextCard(cards);
-            return true;
+            ClientCard target = DefaultKnightmareTargets(Card.Id).OrderByDescending(c => c.Attack).FirstOrDefault();
+            return DefaultKnightmareEffect(target, () =>
+            {
+                List<int> priorities = GetZoneRepeatCardsId(0, Bot.Hand).Where(id => id != -1).ToList();
+                priorities.AddRange(Bot.Hand.Where(c => c.HasSetcode(0x11c) && c.HasType(CardType.Monster)).Select(c => c.Id));
+                AI.SelectCard(priorities);
+            });
         }
+
         private bool ThunderDragonlordEffect()
         {
             if (Duel.Phase == DuelPhase.End)
@@ -1158,7 +1039,6 @@ namespace WindBot.Game.AI.Decks
                 if (card.IsCode(CardId.NormalThunderDragon))
                     ++Lcount;
             }
-            if (!IsAvailableLinkZone()) return false;
             if ((count >= 3 && Bot.HasInExtra(CardId.ThunderDragonTitan)) ||
                 (Bot.HasInExtra(CardId.ThunderDragonColossus) && Lcount > 0 && g_card.Count(card => card != null && card.HasRace(CardRace.Thunder)) > 1))
             {
@@ -1181,44 +1061,25 @@ namespace WindBot.Game.AI.Decks
         {
             return !Bot.HasInHand(CardId.G) && Bot.Hand.Count <= 3 && Bot.Deck.Count > 2;
         }
+        private bool IsUnicornMaterial(ClientCard card)
+        {
+            return !(card.IsCode(CardId.UnionCarrier) && summon_UnionCarrier) &&
+                !card.IsCode(CardId.ThunderDragonTitan, CardId.ThunderDragonColossus) &&
+                (GetLinkMark(card.Id) < 3 || card.IsCode(CardId.BowoftheGoddess) && card.Attack <= 800);
+        }
+
         private bool KnightmareUnicornSummon()
         {
-            if (Bot.Hand.Count <= 0) return false;
-            if (!IsAvailableLinkZone()) return false;
-            List<ClientCard> pre_cards = Enemy.GetMonsters();
-            pre_cards.AddRange(Enemy.GetSpells());
-            if (pre_cards.Count(card => card != null && !card.IsShouldNotBeTarget()) <= 0) return false;
-            List<ClientCard> tmepMaterials = new List<ClientCard>();
-            foreach (var card in Bot.GetMonsters())
-            {
-                if (card == null) continue;
-                if (card.Id == CardId.UnionCarrier && summon_UnionCarrier) continue;
-                if ((GetLinkMark(card.Id) < 3 || (card.Id == CardId.BowoftheGoddess && card.Attack <= 800))
-                    && card.Id != CardId.ThunderDragonTitan
-                    && card.Id != CardId.ThunderDragonColossus && card.IsFaceup() && tmepMaterials.Count(_card=> _card != null && _card.Id==card.Id) <= 0)
-                    tmepMaterials.Add(card);
-            }
-            tmepMaterials.Sort(CardContainer.CompareCardAttack);
-            List<ClientCard> materials = new List<ClientCard>();
-            List<ClientCard> link_materials = tmepMaterials.Where(card => card != null && card.LinkCount == 2).ToList();
-            List<ClientCard> normal_materials = tmepMaterials.Where(card => card != null && card.LinkCount != 2).ToList();
-            if (link_materials.Count() >= 1)
-            {
-                link_materials.InsertRange(1, normal_materials);
-                materials.AddRange(link_materials);
-            }
-            else
-            {
-                materials.AddRange(normal_materials);
-                materials.AddRange(link_materials);
-            }
-            List<ClientCard> selectedMaterials = Util.GetLinkMaterials(materials, 3, 2, 3)
-                .FirstOrDefault(list => list.Count(card => card.LinkCount >= 2) <= 1
-                    || list.Any(card => card.LinkCount < 2));
-            if (selectedMaterials == null) return false;
-            AI.SelectMaterials(selectedMaterials);
+            if (!DefaultCanUseKnightmare(DefaultKnightmareUnicornTarget()))
+                return false;
+            var materials = DefaultKnightmareMaterials(3, IsUnicornMaterial)
+                .Where(g => g.Any(c => c.LinkCount < 2)).OrderBy(g => g.Count).ThenBy(g => g.Sum(c => c.Attack)).FirstOrDefault();
+            if (materials == null)
+                return false;
+            AI.SelectMaterials(materials);
             return true;
         }
+
         private bool UnderworldGoddessoftheClosedWorldSummon()
         {
             if (Duel.Turn == 0 || Enemy.GetMonsterCount() <= 0) return false;
@@ -1254,7 +1115,6 @@ namespace WindBot.Game.AI.Decks
         }
         private bool BowoftheGoddessSummon()
         {
-            if (!IsAvailableLinkZone()) return false;
             if (Card.Id == CardId.AccesscodeTalker)
             {
                 if (Duel.Turn == 0 || Enemy.GetMonsterCount() + Enemy.GetSpellCount() <= 0) return false;
@@ -1307,7 +1167,7 @@ namespace WindBot.Game.AI.Decks
             }
             List<ClientCard> selectedMaterials = Util.GetLinkMaterials(materials, 4, 2, 4,
                 card => Card.Id != CardId.AccesscodeTalker || card.HasType(CardType.Effect)).FirstOrDefault(list =>
-                    (Card.Id != CardId.BowoftheGoddess || list.Select(card => card.Id).Distinct().Count() == list.Count)
+                    (Card.Id != CardId.BowoftheGoddess || list.Select(card => card.CurrentCode).Distinct().Count() == list.Count)
                     && (Card.Id != CardId.AccesscodeTalker || list.Any(card => card.HasType(CardType.Link))));
             if (selectedMaterials == null) return false;
             selectedMaterials.Sort(CardContainer.CompareCardAttack);
@@ -1370,9 +1230,10 @@ namespace WindBot.Game.AI.Decks
             if (Bot.HasInMonstersZone(CardId.ThunderDragonColossus) && Bot.GetMonsterCount() <= 3) return false;
             if (!Bot.HasInExtra(CardId.KnightmareUnicorn) && !Bot.HasInExtra(CardId.BowoftheGoddess)
                 && !Bot.HasInExtra(CardId.MekkKnightCrusadiaAvramax) && !Bot.HasInExtra(CardId.AccesscodeTalker) && !Bot.HasInExtra(CardId.UnderworldGoddessoftheClosedWorld)) return false;
-            List<ClientCard> cards = Bot.GetMonsters().Where(card => card != null && GetLinkMark(card.Id) < 3 && card.Id != CardId.ThunderDragonTitan && card.Id != CardId.ThunderDragonColossus && !card.HasType(CardType.Link) && card.Attack <= 2500 && card.EquipCards.Count(ecard=> ecard != null && ecard.Id==CardId.DragonBusterDestructionSword && !ecard.IsDisabled())<=0).ToList();
+            List<ClientCard> cards = Bot.GetFaceupMonsters().Where(card => !card.HasType(CardType.Link) && card.Attack <= 2500
+                && !card.IsCode(CardId.ThunderDragonTitan, CardId.ThunderDragonColossus)
+                && !card.EquipCards.Any(equip => equip != null && equip.IsCode(CardId.DragonBusterDestructionSword) && !equip.IsDisabled())).ToList();
             if (cards.Count < 2) return false;
-            if (!IsAvailableLinkZone()) return false;
             cards.Sort(CardContainer.CompareCardAttack);
             List<int> cardsId = new List<int>();
             if (HasInZoneNoActivate(CardId.ThunderDragonroar, CardLocation.MonsterZone))
@@ -1381,9 +1242,10 @@ namespace WindBot.Game.AI.Decks
                 cardsId.Add(CardId.ThunderDragondark);
             if (HasInZoneNoActivate(CardId.ThunderDragonmatrix, CardLocation.MonsterZone))
                 cardsId.Add(CardId.ThunderDragonmatrix);
-            foreach (var card in cards)
-              if (card != null) cardsId.Add(card.Id);
-            AI.SelectMaterials(cardsId);
+            List<ClientCard> candidates = CardsIdToClientCards(cardsId, cards, false).Union(cards).ToList();
+            List<ClientCard> materials = Util.GetLinkMaterials(candidates, 2, 2, 2).FirstOrDefault();
+            if (materials == null) return false;
+            AI.SelectMaterials(materials);
             return true;
         }
         private bool ThunderDragonlordSummon()
@@ -1593,61 +1455,6 @@ namespace WindBot.Game.AI.Decks
             if (!Bot.HasInMonstersZone(CardId.ThunderDragonColossus,false,false,true)) return false;
             return UnionCarrierSummon_2(); 
         }
-        private bool LinkCheck(bool exZone_1)
-        {
-            int exSq = 0;
-            int linkSq_1 = 0;
-            int linkSq_2 = 0;
-            if (exZone_1)
-            {
-                exSq = 5;
-                linkSq_1 = 0;
-                linkSq_2 = 2;
-            }
-            else
-            {
-                exSq = 6;
-                linkSq_1 = 2;
-                linkSq_2 = 4;
-            }
-            if (Bot.MonsterZone[exSq] != null && Bot.HasInMonstersZone(CardId.ThunderDragonColossus, false, false, true))
-            {
-                CardRace linkRace = (CardRace)Bot.MonsterZone[exSq].Race;
-                CardAttribute linkAtt = (CardAttribute)Bot.MonsterZone[exSq].Attribute;
-                int linkRaceCount = Bot.GetMonsters().Count(card => card != null && card.IsFaceup() && !card.IsCode(CardId.ThunderDragonColossus) && card.HasRace(linkRace));
-                int linkAttCount = Bot.GetMonsters().Count(card => card != null && card.IsFaceup() && !card.IsCode(CardId.ThunderDragonColossus) && card.HasAttribute(linkAtt));
-                if (Bot.MonsterZone[exSq].Id == CardId.CrossSheep
-                   || Bot.MonsterZone[exSq].Id == CardId.PredaplantVerteAnaconda
-                    || Bot.MonsterZone[exSq].Id == CardId.IP
-                    || Bot.MonsterZone[exSq].Id == CardId.MekkKnightCrusadiaAvramax)
-                {
-                    if (Bot.MonsterZone[linkSq_1] != null && Bot.MonsterZone[linkSq_1].Id == CardId.ThunderDragonColossus)
-                    {
-                        if (Bot.MonsterZone[linkSq_2] != null)
-                        {
-                            CardRace race = (CardRace)Bot.MonsterZone[linkSq_2].Race;
-                            CardAttribute att = (CardAttribute)Bot.MonsterZone[linkSq_2].Attribute;
-                            int raceCount = Bot.GetMonsters().Count(card => card != null && card.IsFaceup() && !card.IsCode(CardId.ThunderDragonColossus) && card.HasRace(race));
-                            int attCount = Bot.GetMonsters().Count(card => card != null && card.IsFaceup() && !card.IsCode(CardId.ThunderDragonColossus) && card.HasAttribute(att));
-                            if (raceCount < 2 && attCount < 2 && linkRaceCount < 2 && linkAttCount < 2) return false;
-                        }
-                    }
-                    else if (Bot.MonsterZone[linkSq_2] != null && Bot.MonsterZone[linkSq_2].Id == CardId.ThunderDragonColossus)
-                    {
-                        if (Bot.MonsterZone[linkSq_1] != null)
-                        {
-                            CardRace race = (CardRace)Bot.MonsterZone[linkSq_1].Race;
-                            CardAttribute att = (CardAttribute)Bot.MonsterZone[linkSq_1].Attribute;
-                            int raceCount = Bot.GetMonsters().Count(card => card != null && card.IsFaceup() && !card.IsCode(CardId.ThunderDragonColossus) && card.HasRace(race));
-                            int attCount = Bot.GetMonsters().Count(card => card != null && card.IsFaceup() && !card.IsCode(CardId.ThunderDragonColossus) && card.HasAttribute(att));
-                            if (raceCount < 2 && attCount < 2 && linkRaceCount < 2 && linkAttCount < 2) return false;
-                        }
-
-                    }
-                }
-            }
-            return true;
-        }
         private bool CanEquipDragonBuster(ClientCard card)
         {
              // Check original data
@@ -1658,10 +1465,6 @@ namespace WindBot.Game.AI.Decks
         private bool UnionCarrierSummon_2()
         {
             if (!Bot.HasInHand(CardId.DragonBusterDestructionSword) && !Bot.HasInDeck(CardId.DragonBusterDestructionSword)) return false;
-            if (!LinkCheck(false) || !LinkCheck(true)) return false;
-            if (!IsAvailableLinkZone()) return false;
-            if (Bot.MonsterZone[5] != null && Bot.MonsterZone[5].Controller == 0 && GetLinkMark(Bot.MonsterZone[5].Id) > 1) return false;
-            if (Bot.MonsterZone[6] != null && Bot.MonsterZone[6].Controller == 0 && GetLinkMark(Bot.MonsterZone[6].Id) > 1) return false;
             int[] materials = new[] {
                 CardId.StrikerDragon,CardId.BatterymanToken,CardId.BatterymanSolar,
                 CardId.ThunderDragonmatrix,CardId.NormalThunderDragon, CardId.WhiteDragonWyverburster,
@@ -1671,31 +1474,16 @@ namespace WindBot.Game.AI.Decks
                 CardId.TheChaosCreator,CardId.Linkuriboh,CardId.TheBystialLubellion,
                 CardId.ThunderDragonlord,CardId.PredaplantVerteAnaconda,CardId.IP
             };
-            List<ClientCard> materialCandidates = new List<ClientCard>();
-            foreach (int materialId in materials)
+            List<ClientCard> candidates = Bot.GetFaceupMonsters().Where(card => card.Sequence < 5 || card.LinkCount <= 1).ToList();
+            foreach (List<ClientCard> pair in Util.GetLinkMaterials(CardsIdToClientCards(materials, candidates, false), 2, 2, 2))
             {
-                foreach (ClientCard monster in Bot.GetMonsters())
-                {
-                    if (monster.IsFaceup() && monster.IsCode(materialId))
-                        materialCandidates.Add(monster);
-                }
-            }
-            for (int i = 0; i < materialCandidates.Count; ++i)
-            {
-                ClientCard first = materialCandidates[i];
-                for (int j = i + 1; j < materialCandidates.Count; ++j)
-                {
-                    ClientCard second = materialCandidates[j];
-                    bool sameAttribute = (first.Attribute & second.Attribute) != 0;
-                    bool sameRace = (first.Race & second.Race) != 0;
-                    if (!sameAttribute && !sameRace) continue;
-                    if (!Bot.GetMonsters().Any(monster => monster != first && monster != second
-                        && CanEquipDragonBuster(monster))) continue;
-
-                    AI.SelectMaterials(new List<ClientCard> { first, second });
-                    summon_UnionCarrier = true;
-                    return true;
-                }
+                if (!pair[0].HasRace((CardRace)pair[1].Race) && !pair[0].HasAttribute((CardAttribute)pair[1].Attribute))
+                    continue;
+                if (!Bot.GetMonsters().Any(monster => !pair.Contains(monster) && CanEquipDragonBuster(monster)))
+                    continue;
+                AI.SelectMaterials(pair);
+                summon_UnionCarrier = true;
+                return true;
             }
             return false;
         }
@@ -1917,8 +1705,7 @@ namespace WindBot.Game.AI.Decks
                 .ThenBy(card => card.Attack)
                 .ToList();
             List<ClientCard> materials = Util.GetLinkMaterials(cards, 2, 2, 2).FirstOrDefault(list =>
-                list.Select(card => card.Id).Distinct().Count() == list.Count
-                && Util.GetBotAvailZonesFromExtraDeck(list) > 0);
+                list.Select(card => card.CurrentCode).Distinct().Count() == list.Count);
             if (materials == null) return false;
             AI.SelectMaterials(materials);
             place_CrossSheep = true;

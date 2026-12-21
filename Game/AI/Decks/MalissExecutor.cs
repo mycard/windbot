@@ -74,6 +74,7 @@ namespace WindBot.Game.AI.Decks
             public const int KashtiraAriseHeart = 48626373;
             public const int GhostMournerMoonlitChill = 52038441;
             public const int NibiruThePrimalBeing = 27204311;
+            public const int PrimalBeingToken = 27204312;
             public const int AmeNoMurakumoNoMitsurugi = 19899073;
         }
         const int SetcodeMaliss = 0x1bf;
@@ -109,6 +110,7 @@ namespace WindBot.Game.AI.Decks
             AddExecutor(ExecutorType.Activate, _CardId.CrossoutDesignator, CrossoutDesignatorActivate);
             AddExecutor(ExecutorType.Activate, _CardId.InfiniteImpermanence, InfiniteImpermanenceActivate);
             AddExecutor(ExecutorType.Activate, CardId.Apollousa, DontSelfNG);
+            AddExecutor(ExecutorType.Activate, CardId.NibiruThePrimalBeing, NibiruActivate);
             AddExecutor(ExecutorType.Activate, CardId.DominusImpulse, DontSelfNG);
             AddExecutor(ExecutorType.Activate, CardId.AlliedCodeTalkerIgnister, Allied_NegateBanish);
             AddExecutor(ExecutorType.Activate, CardId.FirewallDragon, FirewallBounce_OnOppSummon);
@@ -634,6 +636,10 @@ namespace WindBot.Game.AI.Decks
 
         public override CardPosition OnSelectPosition(int cardId, IList<CardPosition> positions)
         {
+            if (cardId == CardId.NibiruThePrimalBeing && positions.Contains(CardPosition.FaceUpAttack))
+                return CardPosition.FaceUpAttack;
+            if (cardId == CardId.PrimalBeingToken && positions.Contains(CardPosition.FaceUpDefence))
+                return CardPosition.FaceUpDefence;
             YGOSharp.OCGWrapper.NamedCard cardData = YGOSharp.OCGWrapper.NamedCard.Get(cardId);
             if (cardData != null)
             {
@@ -664,6 +670,23 @@ namespace WindBot.Game.AI.Decks
                 }
             }
             return base.OnSelectPosition(cardId, positions);
+        }
+
+        private bool NibiruActivate()
+        {
+            if (Duel.Player != 1 || Duel.LastChainPlayer == 0 || CheckWhetherNegated())
+                return false;
+
+            var enemy = Enemy.GetFaceupMonsters();
+            var own = Bot.GetFaceupMonsters();
+            if (enemy.Count < own.Count || enemy.Sum(LinkValOf) <= own.Sum(LinkValOf))
+                return false;
+
+            // 只有少量素材时等对手继续展开，主要阶段结束前再处理剩余威胁。
+            const int timingMainEnd = 0x4;
+            bool mainEnd = CurrentTiming >= 0 && (CurrentTiming & timingMainEnd) != 0;
+            return enemy.Count >= 3 || enemy.Any(c => c.LinkCount >= 3 || c.IsFloodgate() || c.IsMonsterDangerous()) ||
+                mainEnd && (enemy.Count >= 2 || enemy.Any(c => c.Attack >= 2500 || c.IsAttack() && c.Attack >= Bot.LifePoints));
         }
 
         public bool AshBlossomActivate()
@@ -2204,7 +2227,7 @@ namespace WindBot.Game.AI.Decks
             var mats = PickMaterialsForRedRansom();
             if (mats.Count != 2) return false;
 
-            if (Util.GetBotAvailZonesFromExtraDeck(mats) == 0) return false;
+            if (Util.GetBotAvailZonesFromExtraDeck(mats, CardType.Link) == 0) return false;
 
             AI.SelectMaterials(mats);
             madeIt3 = true;
@@ -2215,7 +2238,7 @@ namespace WindBot.Game.AI.Decks
             var mats = PickMaterialsForRedRansom();
             if (mats.Count != 2) return false;
 
-            if (Util.GetBotAvailZonesFromExtraDeck(mats) == 0) return false;
+            if (Util.GetBotAvailZonesFromExtraDeck(mats, CardType.Link) == 0) return false;
 
             AI.SelectMaterials(mats);
             return true;
@@ -3158,7 +3181,8 @@ namespace WindBot.Game.AI.Decks
                                                         int minCount,
                                                         int maxCount,
                                                         IEnumerable<int> avoidIds = null,
-                                                        bool requireMaliss = false)
+                                                        bool requireMaliss = false,
+                                                        bool requireDifferentNames = false)
         {
             var all = Bot.GetMonsters()
                          .Where(m => m != null && m.IsFaceup() && isEligible(m))
@@ -3193,7 +3217,7 @@ namespace WindBot.Game.AI.Decks
                     if (chosen.Count >= minCount && sum == targetLink)
                     {
                         if (requireMaliss && !chosen.Any(IsMalissBody)) return false;
-                        if (Util.GetBotAvailZonesFromExtraDeck(chosen) == 0) return false;
+                        if (Util.GetBotAvailZonesFromExtraDeck(chosen, CardType.Link) == 0) return false;
                         return true;
                     }
 
@@ -3207,6 +3231,7 @@ namespace WindBot.Game.AI.Decks
                     for (int i = 0; i < ordered.Count; i++)
                     {
                         var m = ordered[i];
+                        if (requireDifferentNames && chosen.Any(card => card.CurrentCode == m.CurrentCode)) continue;
                         var nextAvail = ordered.Where((x, idx) => idx != i).ToList();
                         int lv = LinkValOf(m);
 
@@ -3248,10 +3273,11 @@ namespace WindBot.Game.AI.Decks
 
             var mats = PickLinkMatsMinCount(
                 targetLink: 4,
-                isEligible: m => m.HasType(CardType.Monster),
+                isEligible: m => m.HasType(CardType.Monster) && !m.HasType(CardType.Token),
                 minCount: 2,
                 maxCount: 2,
-                avoidIds: new[] { CardId.TranscodeTalker, CardId.AlliedCodeTalkerIgnister, CardId.AccesscodeTalker }
+                avoidIds: new[] { CardId.TranscodeTalker, CardId.AlliedCodeTalkerIgnister, CardId.AccesscodeTalker },
+                requireDifferentNames: true
             );
             if (mats.Count == 0) return false;
             AI.SelectMaterials(mats);
@@ -3300,7 +3326,7 @@ namespace WindBot.Game.AI.Decks
                 mats[2] = maliss;
             }
 
-            if (Util.GetBotAvailZonesFromExtraDeck(mats) == 0) return false;
+            if (Util.GetBotAvailZonesFromExtraDeck(mats, CardType.Link) == 0) return false;
             AI.SelectMaterials(mats);
             return true;
         }
