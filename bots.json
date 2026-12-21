@@ -11,6 +11,11 @@
         "dialog": "cirno.zh-CN"
       },
       {
+        "name": "琪露诺",
+        "deck": "PureWinds",
+        "dialog": "cirno.zh-CN"
+      },
+      {
         "name": "谜之剑士LV4",
         "deck": "Dragunity",
         "dialog": "swordsman.zh-CN"
@@ -28,11 +33,6 @@
       {
         "name": "谜之剑士LV4",
         "deck": "Level VIII",
-        "dialog": "swordsman.zh-CN"
-      },
-      {
-        "name": "谜之剑士LV4",
-        "deck": "HeroBeat1103",
         "dialog": "swordsman.zh-CN"
       },
       {
@@ -67,16 +67,6 @@
         "hidden": true
       },
       {
-        "name": "复制植物",
-        "deck": "Rank8",
-        "dialog": "copy.zh-CN"
-      },
-      {
-        "name": "复制植物",
-        "deck": "Lightsworn",
-        "dialog": "copy.zh-CN"
-      },
-      {
         "name": "悠悠",
         "deck": "MokeyMokey",
         "dialog": "mokey.zh-CN",
@@ -87,11 +77,6 @@
         "deck": "MokeyMokeyKing",
         "dialog": "mokey.zh-CN",
         "hidden": true
-      },
-      {
-        "name": "复制梁龙",
-        "deck": "SkyStriker",
-        "dialog": "anothercopy.zh-CN"
       },
       {
         "name": "复制梁龙",
@@ -121,11 +106,6 @@
       {
         "name": "复制梁龙",
         "deck": "SacredBeast",
-        "dialog": "anothercopy.zh-CN"
-      },
-      {
-        "name": "复制梁龙",
-        "deck": "Elfnote",
         "dialog": "anothercopy.zh-CN"
       },
       {
@@ -184,14 +164,99 @@
         "dialog": "near.zh-CN"
       },
       {
-        "name": "试作型机器人1732",
-        "deck": "ST1732",
-        "dialog": "zh-CN"
+        "name": "比特机灵",
+        "deck": "Blackwing",
+        "dialog": "bitron.zh-CN"
       },
       {
         "name": "比特机灵",
-        "deck": "PureWinds",
-        "dialog": "zh-CN"
+        "deck": "Gravekeeper",
+        "dialog": "bitron.zh-CN"
+      },
+      {
+        "name": "比特机灵",
+        "deck": "DebrisPlant",
+        "dialog": "bitron.zh-CN"
+      },
+      {
+        "name": "比特机灵",
+        "deck": "TGGadget",
+        "dialog": "bitron.zh-CN"
+      },
+      {
+        "name": "比特机灵",
+        "deck": "Agents1103",
+        "dialog": "bitron.zh-CN"
+      },
+      {
+        "name": "比特机灵",
+        "deck": "HeroBeat1103",
+        "dialog": "bitron.zh-CN"
+      },
+      {
+        "name": "比特机灵",
+        "deck": "RabbitBeat",
+        "dialog": "bitron.zh-CN"
+      },
+      {
+        "name": "比特机灵",
+        "deck": "ChaosAgents",
+        "dialog": "bitron.zh-CN"
+      },
+      {
+        "name": "比特机灵",
+        "deck": "TourGuideRabbit",
+        "dialog": "bitron.zh-CN"
+      },
+      {
+        "name": "比特机灵",
+        "deck": "Nekroz",
+        "dialog": "bitron.zh-CN"
+      },
+      {
+        "name": "比特机灵",
+        "deck": "Evilswarm",
+        "dialog": "bitron.zh-CN"
+      },
+      {
+        "name": "比特机灵",
+        "deck": "Lightsworn",
+        "dialog": "bitron.zh-CN"
+      },
+      {
+        "name": "比特机灵",
+        "deck": "Graydle",
+        "dialog": "bitron.zh-CN"
+      },
+      {
+        "name": "比特机灵",
+        "deck": "ST1732",
+        "dialog": "bitron.zh-CN"
+      },
+      {
+        "name": "比特机灵",
+        "deck": "SkyStriker",
+        "dialog": "bitron.zh-CN"
+      },
+      {
+        "name": "比特机灵",
+        "deck": "CyberDragon",
+        "dialog": "bitron.zh-CN"
+      },
+      {
+        "name": "比特机灵",
+        "deck": "MathMech",
+        "dialog": "bitron.zh-CN"
+      },
+      {
+        "name": "比特机灵",
+        "deck": "Rank8",
+        "dialog": "bitron.zh-CN"
+      },
+      {
+        "name": "比特机灵",
+        "deck": "Voiceless",
+        "dialog": "bitron.zh-CN"
       },
       {
         "name": "永远之魂",
@@ -213,12 +278,23 @@
       },
       {
         "name": "永远之魂",
+        "deck": "OldSchool",
+        "dialog": "soul.zh-CN",
+        "hidden": true
+      },
+      {
+        "name": "永远之魂",
         "deck": "Chaos408",
         "dialog": "soul.zh-CN"
       },
       {
         "name": "永远之魂",
         "deck": "Monarch506",
+        "dialog": "soul.zh-CN"
+      },
+      {
+        "name": "永远之魂",
+        "deck": "SixSamurai506",
         "dialog": "soul.zh-CN"
       },
       {
