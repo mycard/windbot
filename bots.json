@@ -165,6 +165,11 @@
       },
       {
         "name": "比特机灵",
+        "deck": "CatSynchro",
+        "dialog": "bitron.zh-CN"
+      },
+      {
+        "name": "比特机灵",
         "deck": "Blackwing",
         "dialog": "bitron.zh-CN"
       },
@@ -181,6 +186,11 @@
       {
         "name": "比特机灵",
         "deck": "TGGadget",
+        "dialog": "bitron.zh-CN"
+      },
+      {
+        "name": "比特机灵",
+        "deck": "LSixSamurai",
         "dialog": "bitron.zh-CN"
       },
       {
@@ -210,12 +220,22 @@
       },
       {
         "name": "比特机灵",
+        "deck": "Inzektor",
+        "dialog": "bitron.zh-CN"
+      },
+      {
+        "name": "比特机灵",
         "deck": "Nekroz",
         "dialog": "bitron.zh-CN"
       },
       {
         "name": "比特机灵",
         "deck": "Evilswarm",
+        "dialog": "bitron.zh-CN"
+      },
+      {
+        "name": "比特机灵",
+        "deck": "DragonRuler",
         "dialog": "bitron.zh-CN"
       },
       {
@@ -295,6 +315,21 @@
       {
         "name": "永远之魂",
         "deck": "SixSamurai506",
+        "dialog": "soul.zh-CN"
+      },
+      {
+        "name": "永远之魂",
+        "deck": "Zombie506",
+        "dialog": "soul.zh-CN"
+      },
+      {
+        "name": "永远之魂",
+        "deck": "GoodStuff506",
+        "dialog": "soul.zh-CN"
+      },
+      {
+        "name": "永远之魂",
+        "deck": "RitualArt506",
         "dialog": "soul.zh-CN"
       },
       {
@@ -403,6 +438,11 @@
       {
         "name": "偷摸灵兽幽灵",
         "deck": "Ashtra",
+        "dialog": "soyorin.zh-TW"
+      },
+      {
+        "name": "偷摸灵兽幽灵",
+        "deck": "Amazoness",
         "dialog": "soyorin.zh-TW"
       },
       {
