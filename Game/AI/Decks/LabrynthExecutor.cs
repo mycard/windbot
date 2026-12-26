@@ -600,7 +600,7 @@ namespace WindBot.Game.AI.Decks
                     banishList.AddRange(faceDownMonsters);
                     List<ClientCard> notImportantMonster = botMonsters.Where(card => !banishList.Contains(card)
                         && ((card.HasType(CardType.Fusion | CardType.Synchro | CardType.Xyz | CardType.Link) && Bot.HasInExtra(card.Id))
-                        || Bot.HasInDeck(card.GetNonAltartCode()))).ToList();
+                        || Bot.HasInDeck(card.Id))).ToList();
                     notImportantMonster.Sort(CardContainer.CompareCardAttack);
                     banishList.AddRange(notImportantMonster);
 
@@ -612,7 +612,7 @@ namespace WindBot.Game.AI.Decks
 
                     List<ClientCard> importantMonster = botMonsters.Where(card => !banishList.Contains(card) && !card.IsCode(CardId.LovelyLabrynthOfTheSilverCastle)
                         && ((card.HasType(CardType.Fusion | CardType.Synchro | CardType.Xyz | CardType.Link) && !Bot.HasInExtra(card.Id))
-                        || !Bot.HasInDeck(card.GetNonAltartCode()))).ToList();
+                        || !Bot.HasInDeck(card.Id))).ToList();
                     importantMonster.Sort(CardContainer.CompareCardAttack);
                     banishList.AddRange(importantMonster);
 
@@ -1238,14 +1238,6 @@ namespace WindBot.Game.AI.Decks
             return GetWelcomeOrBigWelcomeTarget(cards, welcomeId);
         }
 
-        /// <summary>
-        /// go first
-        /// </summary>
-        public override bool OnSelectHand()
-        {
-            return true;
-        }
-        
         public override bool OnSelectMonsterSummonOrSet(ClientCard card)
         {
             if (card.Attack > 0 && CheckCanDirectAttack()) return false;
@@ -2447,16 +2439,9 @@ namespace WindBot.Game.AI.Decks
             if (needSummon)
             {
                 // use monster with least attack
-                YGOSharp.OCGWrapper.NamedCard thisCardData = YGOSharp.OCGWrapper.NamedCard.Get(Card.Id);
-                if (thisCardData == null) return false;
-                if (thisCardData.Race != (int)CardRace.Fiend) return false;
-                foreach (ClientCard hand in Bot.Hand)
-                {
-                    YGOSharp.OCGWrapper.NamedCard compareCardData = YGOSharp.OCGWrapper.NamedCard.Get(hand.Id);
-                    if (compareCardData == null) continue;
-                    if (!compareCardData.HasType(CardType.Monster) || compareCardData.Level > 4) continue;
-                    if (compareCardData.Attack < thisCardData.Attack) return false;
-                }
+                if (Card.Data?.Race != (int)CardRace.Fiend) return false;
+                if (Bot.Hand.Any(hand => hand.HasOriginalType(CardType.Monster) && hand.Data.Level <= 4
+                    && hand.Data.Attack < Card.Data.Attack)) return false;
                 summoned = true;
                 return true;
             }
@@ -3488,7 +3473,7 @@ namespace WindBot.Game.AI.Decks
                 targetList.AddRange(Util.ShuffleList(Enemy.GetMonsters().Where(card => card.IsFacedown() && !targetList.Contains(card)).ToList()));
                 targetList.AddRange(Util.ShuffleList(Bot.GetMonsters().Where(card => card.IsFacedown() && !targetList.Contains(card)).ToList()));
                 targetList.AddRange(Bot.GetMonsters().Where(card => card.IsFaceup() && !targetList.Contains(card)).OrderBy(card => card.Attack));
-                AI.SelectCard(Card.Overlays);
+                AI.SelectCard(Card.Overlays.ToList());
                 Logger.DebugWriteLine("TYPHON first target: " + targetList[0]?.Name ?? "UNKNOWN");
                 AI.SelectNextCard(targetList);
                 return true;

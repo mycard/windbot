@@ -78,11 +78,17 @@ namespace WindBot.Game.AI.Decks
             // executors
             //Spell activate
             AddExecutor(ExecutorType.Activate, Spells.PotofExtravagance, PotofExtravaganceActivate);
-            AddExecutor(ExecutorType.Activate, Spells.Raigeki, DefaultRaigeki);
-            AddExecutor(ExecutorType.Activate, Spells.FoolishBurial, FoolishBurialTarget);
-            AddExecutor(ExecutorType.Activate, Spells.TimeThiefStartup, TimeThiefStartupEffect);
-            AddExecutor(ExecutorType.Activate, Spells.TimeThiefHack, TimeThiefHackEffect);
             AddExecutor(ExecutorType.Activate, Spells.HarpieFeatherDuster, DefaultHarpiesFeatherDusterFirst);
+            AddExecutor(ExecutorType.Activate, Spells.Raigeki, DefaultRaigeki);
+
+            AddExecutor(ExecutorType.Activate, Monsters.TimeThiefRegulator, RegulatorEffect);
+            AddExecutor(ExecutorType.Activate, Spells.TimeThiefStartup, () => Bot.GetMonsterCount() == 0 &&
+                Bot.HasInHand(Monsters.TimeThiefRegulator) && TimeThiefStartupEffect());
+            AddExecutor(ExecutorType.Summon, Monsters.TimeThiefRegulator, () => Bot.GetMonsterCount() == 0);
+            AddExecutor(ExecutorType.SpSummon, Monsters.PhotonTrasher, SummonToDef);
+            AddExecutor(ExecutorType.Activate, Spells.TimeThiefStartup, TimeThiefStartupEffect);
+            AddExecutor(ExecutorType.Activate, Spells.FoolishBurial, FoolishBurialTarget);
+            AddExecutor(ExecutorType.Activate, Spells.TimeThiefHack, TimeThiefHackEffect);
             AddExecutor(ExecutorType.Activate, Spells.PotOfDesires, PotOfDesireseff);
             // trap executors set
             AddExecutor(ExecutorType.SpellSet, Traps.PhantomKnightsShade, DefaultSpellSet);
@@ -93,20 +99,19 @@ namespace WindBot.Game.AI.Decks
             AddExecutor(ExecutorType.SpellSet, Traps.SolemnJudgment, DefaultSpellSet);
             AddExecutor(ExecutorType.SpellSet, Traps.Crackdown, DefaultSpellSet);
             //normal summons
-            AddExecutor(ExecutorType.Summon, Monsters.TimeThiefRegulator);
-            AddExecutor(ExecutorType.SpSummon, Monsters.PhotonTrasher, SummonToDef);
             AddExecutor(ExecutorType.Summon, Monsters.TimeThiefWinder);
             AddExecutor(ExecutorType.Summon, Monsters.TimeThiefBezelShip);
             AddExecutor(ExecutorType.Summon, Monsters.PerformTrickClown);
             AddExecutor(ExecutorType.Summon, Monsters.TimeThiefCronocorder);
+            AddExecutor(ExecutorType.Summon, Monsters.TimeThiefRegulator);
             AddExecutor(ExecutorType.Summon, Monsters.ThunderKingRaiOh, ThunderKingRaiOhsummon);
             //xyz summons
             AddExecutor(ExecutorType.SpSummon, XYZs.GagagaCowboy, GagagaCowboySummon);
             AddExecutor(ExecutorType.SpSummon, XYZs.EvilswarmExcitonKnight, DefaultEvilswarmExcitonKnightSummon);
             AddExecutor(ExecutorType.SpSummon, XYZs.DarkRebellionXyzDragon, DarkRebellionXyzDragonSummon);
-            AddExecutor(ExecutorType.SpSummon, XYZs.Number39Utopia, DefaultNumberS39UtopiaTheLightningSummon);
-            AddExecutor(ExecutorType.SpSummon, XYZs.NumberS39UtopiatheLightning);
+            AddExecutor(ExecutorType.SpSummon, XYZs.Number39Utopia, () => !Util.IsTurn1OrMain2() && Bot.HasInExtra(XYZs.NumberS39UtopiatheLightning) && DefaultNumberS39UtopiaTheLightningSummon());
             AddExecutor(ExecutorType.SpSummon, XYZs.NumberS39UtopiaOne);
+            AddExecutor(ExecutorType.SpSummon, XYZs.NumberS39UtopiatheLightning);
             AddExecutor(ExecutorType.SpSummon, XYZs.TimeThiefPerpetua, TimeThiefPerpetuaSummon);
             AddExecutor(ExecutorType.SpSummon, XYZs.TimeThiefRedoer, TimeThiefRedoerSummon);
             AddExecutor(ExecutorType.SpSummon, XYZs.TimeThiefPerpetua);
@@ -117,7 +122,7 @@ namespace WindBot.Game.AI.Decks
             AddExecutor(ExecutorType.Activate, Traps.SolemnWarning, DefaultSolemnWarning);
             AddExecutor(ExecutorType.Activate, Traps.SolemStrike, DefaultSolemnStrike);
             AddExecutor(ExecutorType.Activate, Traps.SolemnJudgment, DefaultSolemnJudgment);
-            AddExecutor(ExecutorType.Activate, Traps.Crackdown, Crackdowneff);
+            AddExecutor(ExecutorType.Activate, Traps.Crackdown, () => DefaultCrackdown(onlyWhenAttacked: false));
             //xyz effects
             AddExecutor(ExecutorType.Activate, XYZs.TimeThiefRedoer, RedoerEffect);
             AddExecutor(ExecutorType.Activate, XYZs.TimeThiefPerpetua, PerpetuaEffect);
@@ -127,7 +132,6 @@ namespace WindBot.Game.AI.Decks
             AddExecutor(ExecutorType.Activate, XYZs.DarkRebellionXyzDragon, DarkRebellionXyzDragonEffect);
 
             //monster effects
-            AddExecutor(ExecutorType.Activate, Monsters.TimeThiefRegulator, RegulatorEffect);
             AddExecutor(ExecutorType.Activate, Monsters.TimeThiefWinder, TimeThiefWinderEffect);
             AddExecutor(ExecutorType.Activate, Monsters.TimeThiefCronocorder, TimeThiefCronocorderEffect);
             AddExecutor(ExecutorType.Activate, Monsters.PerformTrickClown, TrickClownEffect);
@@ -135,6 +139,7 @@ namespace WindBot.Game.AI.Decks
             AddExecutor(ExecutorType.Activate, Monsters.ThunderKingRaiOh, ThunderKingRaiOheff);
             AddExecutor(ExecutorType.Activate, Monsters.AshBlossomAndJoyousSpring, DefaultAshBlossomAndJoyousSpring);
             AddExecutor(ExecutorType.Activate, Monsters.MaxxC, DefaultMaxxC);
+            AddExecutor(ExecutorType.Repos, DefaultMonsterRepos);
         }
 
         public override IList<ClientCard> OnSelectCard(IList<ClientCard> cards, int min, int max, int hint, bool cancelable)
@@ -195,7 +200,7 @@ namespace WindBot.Game.AI.Decks
                 {
                     ClientCard target = cards
                         .Where(card => card.Controller == 0 && card.HasType(CardType.Xyz))
-                        .OrderByDescending(card => card.Attack + card.Overlays.Count * 300)
+                        .OrderByDescending(card => card.Attack + card.OverlayCount * 300)
                         .FirstOrDefault();
                     return SelectOneCard(target, cards, min, max);
                 }
@@ -204,8 +209,9 @@ namespace WindBot.Game.AI.Decks
             if (solvingChain != null && solvingChain.ActivatePlayer == 0)
             {
                 if (solvingChain.IsActivateCode(Monsters.TimeThiefRegulator) &&
-                    hint == HintMsg.SpSummon && min == 2)
+                    hint == HintMsg.SpSummon && cards.All(c => c.Location == CardLocation.Deck))
                 {
+                    // SelectSubGroup 分次询问，每次只返回一张，已选的同名卡会从下一次候选中排除。
                     int[] summonOrder =
                     {
                         Monsters.TimeThiefWinder,
@@ -234,25 +240,19 @@ namespace WindBot.Game.AI.Decks
 
                 if (solvingChain.IsActivateCode(Monsters.TimeThiefWinder) && hint == HintMsg.AddToHand)
                 {
-                    int[] searchOrder = Bot.HasInMonstersZone(XYZs.TimeThiefRedoer)
-                        ? new[]
-                        {
-                            Traps.TimeThiefRetrograte,
-                            Traps.TimeThiefFlyBack,
-                            Spells.TimeThiefStartup,
-                            Monsters.TimeThiefBezelShip,
-                            Monsters.TimeThiefCronocorder,
-                            Spells.TimeThiefHack
-                        }
-                        : new[]
-                        {
-                            Spells.TimeThiefStartup,
-                            Monsters.TimeThiefBezelShip,
-                            Monsters.TimeThiefCronocorder,
-                            Traps.TimeThiefRetrograte,
-                            Traps.TimeThiefFlyBack,
-                            Spells.TimeThiefHack
-                        };
+                    bool hasPartner = Bot.GetFaceupMonsters().Count(c => c.Level == 4) >= 2 ||
+                        Bot.HasInMonstersZone(XYZs.TimeThiefRedoer);
+                    bool canExtend = Bot.Hand.Any(c => c.HasSetcode(0x126) && c.IsMonster()) &&
+                        !Bot.HasInHand(Spells.TimeThiefStartup);
+                    List<int> searchOrder = new List<int>();
+                    if (hasPartner && !Bot.HasInHandOrInSpellZone(Traps.TimeThiefRetrograte))
+                        searchOrder.Add(Traps.TimeThiefRetrograte);
+                    if (canExtend)
+                        searchOrder.Add(Spells.TimeThiefStartup);
+                    if (hasPartner)
+                        searchOrder.Add(Traps.TimeThiefFlyBack);
+                    searchOrder.AddRange(new[] { Monsters.TimeThiefBezelShip, Monsters.TimeThiefCronocorder,
+                        Traps.TimeThiefRetrograte, Traps.TimeThiefFlyBack, Spells.TimeThiefHack, Spells.TimeThiefStartup });
                     ClientCard target = searchOrder
                         .Select(id => cards.FirstOrDefault(card => card.IsCode(id)))
                         .FirstOrDefault(card => card != null);
@@ -284,7 +284,7 @@ namespace WindBot.Game.AI.Decks
                         return SelectOneCard(target, cards, min, max);
                     }
 
-                    if (hint == HintMsg.XyzMaterial && min == 3)
+                    if (hint == HintMsg.XyzMaterial && cards.All(c => c.Location == CardLocation.Grave))
                     {
                         List<ClientCard> selected = new List<ClientCard>();
                         int[] monsterOrder =
@@ -315,12 +315,12 @@ namespace WindBot.Game.AI.Decks
                     if (hint == HintMsg.RemoveXyz)
                     {
                         List<ClientCard> selected = new List<ClientCard>();
-                        // 取除素材的候选是临时对象，没有同步场上的 Type。按已公开卡号查询原本种类。
-                        ClientCard trap = cards.FirstOrDefault(card => card.Data?.HasType(CardType.Trap) == true);
-                        ClientCard spell = cards.FirstOrDefault(card => card.Data?.HasType(CardType.Spell) == true);
-                        ClientCard monster = cards.FirstOrDefault(card => card.Data?.HasType(CardType.Monster) == true);
+                        ClientCard trap = cards.FirstOrDefault(card => card.IsTrap());
+                        ClientCard spell = cards.FirstOrDefault(card => card.IsSpell());
+                        ClientCard monster = cards.FirstOrDefault(card => card.IsMonster());
                         bool needsProtection = ShouldUseRedoerMonsterMaterial(solvingChain.RelatedCard);
-                        if (trap != null)
+                        if (trap != null && Util.GetBestEnemyCard(true) != null && (Duel.Player != 0 || Duel.Phase != DuelPhase.Main2 ||
+                            needsProtection || Util.GetProblematicEnemyCard() != null))
                             selected.Add(trap);
                         if (spell != null)
                             selected.Add(spell);
@@ -385,7 +385,7 @@ namespace WindBot.Game.AI.Decks
                 .Where(card => card.Controller == 0 && card.IsFaceup() && card.HasType(CardType.Xyz))
                 .OrderByDescending(card => card.IsCode(XYZs.TimeThiefRedoer))
                 .ThenByDescending(card => card.HasSetcode(0x126))
-                .ThenBy(card => card.Overlays.Count)
+                .ThenBy(card => card.OverlayCount)
                 .FirstOrDefault();
             return SelectOneCard(target, cards, min, max);
         }
@@ -394,6 +394,7 @@ namespace WindBot.Game.AI.Decks
         {
             int[] materialOrder =
             {
+                Traps.PhantomKnightsShade,
                 Monsters.PerformTrickClown,
                 Monsters.TimeThiefBezelShip,
                 Monsters.TimeThiefCronocorder,
@@ -426,9 +427,9 @@ namespace WindBot.Game.AI.Decks
                 .Distinct()
                 .ToList();
             selected.AddRange(cards.Where(card =>
-                !selected.Contains(card) && card.Data?.HasType(CardType.Monster) == true));
+                !selected.Contains(card) && card.IsMonster()));
             selected.AddRange(cards.Where(card =>
-                !selected.Contains(card) && card.Data?.HasType(CardType.Spell) == true));
+                !selected.Contains(card) && card.IsSpell()));
             selected.AddRange(cards.Where(card => !selected.Contains(card)));
             return Util.CheckSelectCount(selected, cards, min, max);
         }
@@ -520,6 +521,8 @@ namespace WindBot.Game.AI.Decks
 
             if (Card.Location == CardLocation.Grave)
             {
+                if (Duel.Player == 1)
+                    AI.SelectPosition(CardPosition.FaceUpDefence);
                 return true;
             }
 
@@ -541,11 +544,13 @@ namespace WindBot.Game.AI.Decks
             if (redoer == null)
                 return false;
 
-            if (DefaultOnBecomeTarget(redoer) ||
-                Duel.Player == 0 && Duel.Phase == DuelPhase.Main2)
-            {
+            if (DefaultOnBecomeTarget(redoer))
                 return true;
-            }
+
+            // 暂时除外也会失去剩余素材，保留陷阱素材供对方回合干扰。
+            if (Duel.Player == 0 && Duel.Phase == DuelPhase.Main2)
+                return !Util.IsChainTarget(redoer) && redoer.Overlays.Any(id => id == Monsters.TimeThiefBezelShip || id == Monsters.PerformTrickClown) &&
+                    !redoer.Overlays.Any(id => NamedCard.Get(id)?.HasType(CardType.Trap) == true);
 
             ClientCard opponent = Enemy.BattlingMonster;
             if (Bot.BattlingMonster != redoer || opponent == null)
@@ -609,7 +614,8 @@ namespace WindBot.Game.AI.Decks
             if (hasMonsterMaterial && ShouldUseRedoerMonsterMaterial(Card))
                 return true;
 
-            if (hasTrapMaterial && Util.GetProblematicEnemyCard() != null)
+            if (hasTrapMaterial && (Util.GetProblematicEnemyCard() != null ||
+                Duel.Player == 1 && Enemy.GetFaceupMonsters().Any(c => c.IsExtraCard() || c.Attack >= 1800)))
                 return true;
 
             if (hasSpellMaterial && Duel.Player == 0 &&
@@ -617,7 +623,7 @@ namespace WindBot.Game.AI.Decks
                 return true;
 
             return Duel.Player == 1 && Duel.Phase == DuelPhase.End &&
-                (hasSpellMaterial || hasTrapMaterial);
+                (hasSpellMaterial || hasTrapMaterial && Util.GetBestEnemyCard(true) != null);
         }
 
         private bool RetrograteEffect()
@@ -651,7 +657,7 @@ namespace WindBot.Game.AI.Decks
                 return Duel.Player == 0 &&
                     Duel.Phase == DuelPhase.Main1 &&
                     Bot.GetMonsters().Any(card => card.IsFaceup() &&
-                        card.HasType(CardType.Xyz) && card.Overlays.Count > 0);
+                        card.HasType(CardType.Xyz) && card.OverlayCount > 0);
             }
 
             return !DefaultSpellWillBeNegated() &&
@@ -663,8 +669,9 @@ namespace WindBot.Game.AI.Decks
             if (Card.Location == CardLocation.Grave)
                 return Enemy.Graveyard.Count > 0;
 
-            return Card.Location == CardLocation.SpellZone &&
-                !DefaultTrapWillBeNegated();
+            return Card.Location == CardLocation.SpellZone && !DefaultTrapWillBeNegated() &&
+                (Util.IsChainTarget(Card) || Bot.GetFaceupMonsters().Any(c => c.IsCode(XYZs.TimeThiefRedoer) &&
+                    !c.Overlays.Any(id => NamedCard.Get(id)?.HasType(CardType.Trap) == true)));
         }
 
         private bool TimeThiefWinderEffect()
@@ -675,7 +682,7 @@ namespace WindBot.Game.AI.Decks
             if (Card.Location == CardLocation.Hand)
             {
                 return Bot.GetMonsters().Any(card =>
-                    card.IsFaceup() && card.HasType(CardType.Xyz) && card.Overlays.Count > 0);
+                    card.IsFaceup() && card.HasType(CardType.Xyz) && card.OverlayCount > 0);
             }
 
             return Card.Location == CardLocation.MonsterZone;
@@ -711,7 +718,7 @@ namespace WindBot.Game.AI.Decks
 
         private bool FoolishBurialTarget()
         {
-            if (Bot.LifePoints > 1000)
+            if (Bot.LifePoints > 1000 && Bot.HasInDeck(Monsters.PerformTrickClown))
             {
                 AI.SelectCard(
                     Monsters.PerformTrickClown,
@@ -719,13 +726,15 @@ namespace WindBot.Game.AI.Decks
                     Monsters.TimeThiefCronocorder,
                     Monsters.TimeThiefRegulator);
             }
-            else
+            else if (Bot.HasInDeck(Monsters.TimeThiefBezelShip, Monsters.TimeThiefCronocorder))
             {
                 AI.SelectCard(
                     Monsters.TimeThiefBezelShip,
                     Monsters.TimeThiefCronocorder,
                     Monsters.TimeThiefRegulator);
             }
+            else
+                return false;
             return true;
         }
 
@@ -752,7 +761,8 @@ namespace WindBot.Game.AI.Decks
         {
             int selfBestAttack = Util.GetBestAttack(Bot);
             int oppoBestAttack = Util.GetBestAttack(Enemy);
-            return selfBestAttack <= oppoBestAttack;
+            return !Util.IsTurn1OrMain2() && oppoBestAttack >= 2400 && selfBestAttack <= oppoBestAttack &&
+                Enemy.GetFaceupMonsters().Any(c => c.Attack >= 2400 && !c.IsShouldNotBeTarget() && !c.IsShouldNotBeMonsterTarget());
         }
 
         private bool DarkRebellionXyzDragonEffect()
@@ -778,18 +788,6 @@ namespace WindBot.Game.AI.Decks
                     summonedCard.IsMonsterDangerous() ||
                     summonedCard.Attack >= Card.Attack);
         }
-        private bool Crackdowneff()
-        {
-            ClientCard target = Enemy.MonsterZone.GetFloodgate(true) ??
-                Enemy.MonsterZone.GetDangerousMonster(true);
-            if (target == null && (Bot.UnderAttack || DefaultOnBecomeTarget()))
-                target = Util.GetOneEnemyBetterThanMyBest(true, true);
-            if (target == null)
-                return false;
-
-            AI.SelectCard(target);
-            return true;
-        }
         private bool PotOfDesireseff()
         {
             return Bot.Deck.Count > 14 && !DefaultSpellWillBeNegated();
@@ -799,7 +797,9 @@ namespace WindBot.Game.AI.Decks
         public bool PotofExtravaganceActivate()
         {
             // won't activate if it'll be negate
-            if (SpellNegatable()) return false;
+            if (SpellNegatable() || Bot.Deck.Count <= 2 || Bot.ExtraDeck.Count <= 6 &&
+                !Bot.GetFaceupMonsters().Any(c => c.HasType(CardType.Xyz)))
+                return false;
             SelectSTPlace(Card, true);
             AI.SelectOption(1);
             return true;

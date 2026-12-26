@@ -23,7 +23,7 @@
 5. `Game/AI/DecksManager.cs` 通过反射发现带 `[Deck]` 的执行器，并为每局实例化对应牌组 AI。
 6. `Game/AI/Executor.cs` 定义公共回调和有序的 `CardExecutor` 列表；各牌组通常继承 `DefaultExecutor`。
 
-server 模式会为每个 HTTP 请求创建独立线程和独立的 `GameClient`/`Duel`/`Executor`。不要把单局可变状态放进静态字段，也不要让不同机器人实例共享未同步的牌组状态。
+server 模式会为每个有效的 `/runbot` HTTP 请求创建独立线程和独立的 `GameClient`/`Duel`/`Executor`。不要把单局可变状态放进静态字段，也不要让不同机器人实例共享未同步的牌组状态。
 
 ## 目录职责
 
@@ -53,7 +53,7 @@ server 模式会为每个 HTTP 请求创建独立线程和独立的 `GameClient`
 - 构造函数中的 `AddExecutor` 顺序具有决定性影响，调整顺序属于行为修改，不是格式整理。
 - 更具体、更紧急的响应放在前面，通用处理和兜底放在后面。
 - 同一张卡的不同效果或不同局面可以注册多次；需要用 `Card`、`ActivateDescription`、`CurrentTiming` 和当前连锁状态区分。
-- `AddExecutor(type, cardId)` 表示匹配后无条件接受；只应在所有合法出现时都适合执行的场景使用。
+- `AddExecutor(type, cardId)` 表示匹配后在牌组级别无条件接受，仅受 `OnPreActivate` 等通用逻辑影响；只应在所有合法出现时都适合执行的场景使用。
 - `GoToBattlePhase`、`GoToEndPhase`、`Surrender` 等没有卡片上下文，其条件函数不能依赖 `Card`。
 
 服务器给出的候选已经满足“能否发动/召唤”的基本规则，所以执行器条件应回答“是否适合发动/召唤”。只有在策略确实需要时，才检查会被无效、资源不足、后续路线冲突、每回合次数等因素。
@@ -65,7 +65,33 @@ server 模式会为每个 HTTP 请求创建独立线程和独立的 `GameClient`
 
 - 机器人无法得知自己或对方发动某个效果后，游戏引擎和卡片脚本接下来会如何处理。它只能依据服务器当前已发送的状态，以及编写者对卡片效果和规则的知识做基本判断；这是本项目最主要的局限之一。不要把策略写成能够预演脚本、完整结算效果或读取未来状态。
 - 卡片逻辑中的选卡是预先选择：执行器接受动作时通过 `AI.Select*` 排入选择，等处理效果的选择消息到达后再消费。目前预选项与具体效果、连锁环节之间没有稳定的一一对应关系，同一连锁包含多次发动或选择流程与预期不一致时可能消费错位；这是另一项主要局限。
-- 预先选择的顺序必须与卡片脚本实际发出选择请求的顺序一致。卡片脚本可参考 `https://raw.githubusercontent.com/Fluorohydride/ygopro-scripts/refs/heads/master/c{id}.lua`，其中 `{id}` 替换为卡片密码；较复杂的效果不能仅凭效果文本猜测选目标、选cost、选素材等请求的先后顺序。
+- 预先选择的顺序必须与卡片脚本实际发出选择请求的顺序一致。卡片脚本可参考 `https://raw.githubusercontent.com/Fluorohydride/ygopro-scripts/refs/heads/master/c{id}.lua`，其中 `{id}` 替换为卡片 `Id`；较复杂的效果不能仅凭效果文本猜测选目标、选cost、选素材等请求的先后顺序。
+
+### 卡号与卡名
+
+- 卡号指游戏王卡片左下角的 8 位数字密码，项目中称为 `Id` 或 `Code`。YGOPro 协议和本项目均使用卡号识别卡片。
+- 异画共用非异画 `Id`，规则同名卡保留各自的 `Id`，改名效果不改变 `Id`。
+- AI 决策不区分异画，提供给决策层的卡号统一为非异画 `Id`，故牌组常量和查询参数应只使用非异画 `Id`。
+- 规则同名卡因效果不同，使用卡片上不同的 `Id`，但 `OriginalCodeRule` 相同。
+- `ClientCard.IsCode` 按 `Id` 匹配。普通卡的规则同名和临时改名均不参与匹配，但衍生物是特例，允许 `OriginalCodeRule` 匹配。
+- `Bot.HasInMonstersZone`、`AI.SelectCard(id)`、`AI.SelectMaterials(ids)` 等使用 `IsCode` 匹配，也适用衍生物特例。`AddExecutor` 和 `Bot.HasInDeck` 按具体 `Id` 匹配。
+- 数据库中的 `NamedCard.Alias` 可能表示异画或规则同名，统一由 `NamedCard.IsAltartAlias()` 区分。`ClientCard.Alias` 还会随决斗中的改名效果更新，牌组逻辑不应直接依赖该字段。
+- 判断游戏中当前卡名时使用 `card.CurrentCode == id`。`CurrentCode` 是 `Alias` 的只读包装，优先取非零的 `Alias`，否则取 `Id`。
+- 判断是否存在满足指定卡名要求的卡片时，应按 `CurrentCode` 筛选相应区域。需要按当前卡名预选时，优先传入筛选后的 `ClientCard` 对象或对象列表。
+- 判断规则上的原本卡名时使用 `card.OriginalCodeRule == id`。`OriginalCodeRule` 合并异画和规则同名卡，不受临时改名影响。按原本卡名查询己方牌组使用 `Bot.HasInDeckByOriginalCodeRule(code)`。
+- 连锁发动快照中的 `ActivateId` 和 `ActivateOriginalCodeRule` 分别对应发动时的 `Id` 和 `OriginalCodeRule`。`ChainInfo.IsActivateCode(id)` 只匹配 `ActivateId`。墓穴的指名者等按发动来源的原本卡名判断时使用 `ActivateOriginalCodeRule`。`ChainInfo.IsCode(id)` 调用活卡的 `RelatedCard.IsCode(id)`。
+- `ClientCard.RawId` 和连锁快照中的 `ActivateRawId` 保留协议原始卡号。除非有明确需求区分异画或保留原始卡号，牌组执行器不应使用这两个字段。
+- 移植 Lua 的 `Card.IsCode` 时要注意，Lua 检查游戏中的当前卡名而不是原本卡名，不能直接照搬为 WindBot 的 `IsCode`。
+
+以墓地中的阿不思的落胤、黑衣龙和白龙之落胤为例，假设黑衣龙的改名效果适用，且没有其他改名效果。
+
+| 查询 | 阿不思的落胤（含异画） | 黑衣龙 | 白龙之落胤 |
+| --- | --- | --- | --- |
+| `card.IsCode(CardId.FallenOfAlbaz)` | 是 | 否 | 否 |
+| `card.IsCode(CardId.AlbionTheShroudedDragon)` | 否 | 是 | 否 |
+| `card.IsCode(CardId.FallenOfTheWhiteDragon)` | 否 | 否 | 是 |
+| `card.CurrentCode == CardId.FallenOfAlbaz` | 是 | 是 | 是 |
+| `card.OriginalCodeRule == CardId.FallenOfAlbaz` | 是 | 否 | 是 |
 
 ### 上下文、状态与选择
 
@@ -81,6 +107,7 @@ server 模式会为每个 HTTP 请求创建独立线程和独立的 `GameClient`
 - 需要判断己方牌组中是否还有某卡时，使用 `Bot.HasInDeck(...)` 或 `Bot.GetCardCountInDeck(...)`；这些方法从本地 `.ydk` 初始化计数并随服务器消息维护。Tag Duel 中己方非活动队友的牌组不能查询。
 - 牌组执行器的回合、阶段、连锁、召唤尝试和使用次数标志应在 `OnNewTurn`、`OnNewPhase`、`OnChainEnd`、`OnSpSummoning`、`OnMove` 等正确生命周期回调中维护和重置。
 - `Duel.CurrentChain`、`CurrentChainInfo`、`ChainTargets`、`LastSummonedCards` 等状态由消息流维护；使用前注意它表示当前客户端已收到的时点，而不是完整规则模拟。
+- `GameBehavior.OnChaining` 先调用牌组的 `OnChaining(int player, ClientCard card)`，再将本次发动写入 `CurrentChain`、`CurrentChainInfo` 并更新 `LastChainPlayer`。回调内用参数 `player` 和 `card` 识别本次发动，此时 `Duel.GetCurrentChainCard()` 返回上一连锁环节的卡，首个环节则返回 `null`。
 
 动作和后续选卡通常分两步发生：
 
@@ -92,7 +119,7 @@ server 模式会为每个 HTTP 请求创建独立线程和独立的 `GameClient`
 
 必发效果的发动和选卡需要特别处理：
 
-- 必发效果可能由服务器标记为强制候选，尤其是只有一个强制候选时，`GameBehavior` 会直接选择该候选，牌组注册的 `Activate` 执行器、条件函数和 `Executor.OnSelectChain` 都不会被调用。因此不要依赖发动条件函数为必发效果排入 `AI.Select*`、设置状态或完成其他副作用；通常只需让服务器发动，并在实际选择回调中处理选卡。
+- 必发效果可能由服务器标记为强制候选，尤其是候选总数为一，且该候选为强制候选时，`GameBehavior` 会直接选择该候选，牌组注册的 `Activate` 执行器、条件函数和 `Executor.OnSelectChain` 都不会被调用。因此不要依赖发动条件函数为必发效果排入 `AI.Select*`、设置状态或完成其他副作用；通常只需让服务器发动，并在实际选择回调中处理选卡。
 - 也就是说，`AddExecutor(ExecutorType.Activate, CardId.Sangan, SanganActivate);` 中在 `SanganActivate` 调用 `AI.SelectCard` 等方法基本是无意义的；必发效果的 `ExecutorType.Activate` 的意义应仅限于多个同时发动候选的优先级。
 - 卡片发动时选择支付代价或选择指定目标，发生在连锁建立阶段。此时该卡已经加入 `Duel.CurrentChain`，但尚未进入连锁处理，应在 `OnSelectCard` 中用 `Duel.GetCurrentChainCard()` 识别最新连锁卡；同时检查控制者、卡号和 `hint`，再从服务器给出的候选中返回对象。
 - 效果处理时才进行的选卡，例如从牌组检索、特殊召唤或效果处理中的丢弃，发生在连锁处理阶段，应在 `OnSelectCard` 中用 `Duel.GetCurrentSolvingChainInfo()` 识别正在处理的连锁。优先用发动快照字段判断：`ActivatePlayer`（发动者）、`IsActivateCode` / `ActivateId`（发动卡号）、`ActivateSequence` / `ActivateLocation` 等。该方法在发动、支付代价和指定目标时会返回 `null`。仅当需要活卡引用比较（如 `Enemy.SpellZone[i] == info.RelatedCard`）或调试日志时再使用 `RelatedCard`；一般不要用 `GetCurrentSolvingChainCard()` 做卡号/控制者判断。
@@ -141,7 +168,9 @@ server 模式会为每个 HTTP 请求创建独立线程和独立的 `GameClient`
 - 文档、对话或单纯 `.ydk` 修改通常无需编译。修改 C# 时按影响范围决定是否构建。
 - 协议、状态同步、选择队列和公共 AI 修改应至少做 Debug Any CPU 构建。
 - 运行 `WindBot.exe` 需要可访问的 `cards.cdb`；项目输出还依赖随仓库提供的 SQLite 组件以及复制到输出目录的 `Decks`/`Dialogs` 资源。
-- 调试行为问题时可使用 `Debug=True` 查看移动日志，并记录触发消息、当前阶段、连锁、候选列表及最终命中的执行器。
+- `Debug=True` 时，`Game/DuelLogger.cs` 为每个客户端每局保存一份压缩 JSONL 决斗日志，默认位于可执行文件旁的 `Logs/`。`DebugPrintToConsole=False` 只关闭实时摘要，批量对战时注意磁盘占用。
+- 决斗日志复盘使用 `python LogViewer/logviewer.py FILE --format llm`，按事件号用 `--format trace --event N` 核对候选、执行器和响应，必要时用 `--cdb PATH` 补充缺失卡名。格式与用法见 [LogViewer 中文说明](LogViewer/README.zh-cn.md)。
+- 游戏王随机性大，单局对战的抽卡顺序、先手后手都会显著影响结果。因此少于 100 场对局的统计数据不应直接作为策略调整的依据，只能分析其中的趋势和潜在问题。单方面用相同起手和先后手重测因对方随机起手的手坑干扰往往也无法得到有效结论。
 
 ## 代码与协作约定
 
@@ -155,7 +184,7 @@ server 模式会为每个 HTTP 请求创建独立线程和独立的 `GameClient`
   - 已确认不可用：`default` 字面量；应写成 `default(T)` 等显式形式。
   - 其他未经旧版 Mono 构建验证、且只是语法糖的 C# 7 及以上语法默认避免使用，例如模式匹配、内联 `out` 变量、弃元和 throw 表达式；优先使用清晰的 C# 6 等价写法。
 - Linq可以积极使用，空条件运算符（`?.`）和空合并运算符（`??`）也可以使用。
-- 不要提取只在单个函数中调用一次、且没有明显复用价值的小函数。
+- 不要提取只在单个函数中调用一次、且没有明显复用价值的小函数。但 GameBehavior 和牌组 Executor 的批量注册除外。
 - 注释可以复述超过 30 行的单个函数的整体行为。
 - 保留用户已有的未提交和暂存更改。除非用户明确要求，不要暂存、提交、切换分支或改动暂存区。
 - 除非用户明确要求，不要新增独立文档文件；必要说明优先更新现有文档。

@@ -283,11 +283,6 @@ namespace WindBot.Game.AI.Decks
             AddExecutor(ExecutorType.Repos, DefaultMonsterRepos);
         }
 
-        public override bool OnSelectHand()
-        {
-            return true;
-        }
-
         public override bool OnSelectYesNo(int desc)
         {
             return base.OnSelectYesNo(desc);
@@ -2329,8 +2324,8 @@ namespace WindBot.Game.AI.Decks
         {
             return card != null && card.Controller == 0 &&
                 card.Location == CardLocation.Grave &&
-                HasKnownCardType(card, CardType.Monster) &&
-                HasKnownCardType(card, CardType.Ritual);
+                card.IsMonster() &&
+                card.HasType(CardType.Ritual);
         }
 
         private bool IsDuplicateInGrave(ClientCard card, IList<ClientCard> cards)
@@ -3317,7 +3312,7 @@ namespace WindBot.Game.AI.Decks
 
             ChainInfo latest = GetLatestChainInfo();
             if (latest != null && latest.ActivatePlayer == 1 &&
-                HasDamageText(NamedCard.Get(latest.ActivateId)))
+                HasDamageText(NamedCard.Get(latest.ActivateRawId)))
                 return true;
 
             ClientCard latestCard = GetCurrentOpponentChainCard();
@@ -3565,7 +3560,7 @@ namespace WindBot.Game.AI.Decks
         {
             if (IsGraveCard(card))
             {
-                if (HasKnownCardType(card, CardType.Fusion))
+                if (card.HasType(CardType.Fusion))
                     return 30;
                 if (card.IsCode(CardId.Griffoh))
                     return 0;
@@ -3597,7 +3592,7 @@ namespace WindBot.Game.AI.Decks
             // resources by placing non-Fusion Graveyard monsters first.
             if (IsGraveCard(card))
             {
-                if (HasKnownCardType(card, CardType.Fusion))
+                if (card.HasType(CardType.Fusion))
                     return 30;
                 if (card.IsCode(CardId.Griffoh))
                     return 0;
@@ -3624,14 +3619,7 @@ namespace WindBot.Game.AI.Decks
 
         private bool IsGraveMonster(ClientCard card)
         {
-            return card != null && HasKnownCardType(card, CardType.Monster) &&
-                (((int)card.Location & (int)CardLocation.Grave) != 0);
-        }
-
-        private bool HasKnownCardType(ClientCard card, CardType type)
-        {
-            return card != null && (card.HasType(type) ||
-                card.Data != null && card.Data.HasType(type));
+            return IsGraveCard(card) && card.IsMonster();
         }
 
         private bool IsGraveCard(ClientCard card)
@@ -3648,7 +3636,7 @@ namespace WindBot.Game.AI.Decks
         private bool IsPreferredGraveRitualMaterial(ClientCard card)
         {
             return IsAllowedRitualMaterial(card) && IsGraveCard(card) &&
-                !HasKnownCardType(card, CardType.Fusion);
+                !card.HasType(CardType.Fusion);
         }
 
         private bool CanUseOnlyGraveyardMaterials(IList<ClientCard> mandatoryCards)

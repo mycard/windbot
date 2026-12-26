@@ -296,8 +296,6 @@ namespace WindBot.Game.AI.Decks
         List<ClientCard> summonThisTurn = new List<ClientCard>();
 
 
-        public override bool OnSelectHand() { return true; }
-
         public bool MonsterRepos()
         {
             int selfAttack = Card.Attack + 1;
@@ -802,19 +800,17 @@ namespace WindBot.Game.AI.Decks
             if (CheckWhetherNegated() || !CheckLastChainShouldNegated()) return false;
             if (Duel.LastChainPlayer == 1 && Util.GetLastChainCard() != null)
             {
-                int code = Util.GetLastChainCard().Id;
-                int alias = Util.GetLastChainCard().Alias;
-                if (alias != 0 && alias - code < 10) code = alias;
+                int code = Duel.CurrentChainInfo.Last().ActivateOriginalCodeRule;
                 if (code == 0) return false;
                 if (DefaultCheckWhetherCardIdIsNegated(code)) return false;
-                if (Bot.HasInDeck(code))
+                if (Bot.HasInDeckByOriginalCodeRule(code))
                 {
                     if (!(Card.Location == CardLocation.SpellZone))
                     {
                         SelectSTPlace(null, true);
                     }
                     AI.SelectAnnounceID(code);
-                    currentNegateCardList.AddRange(Enemy.MonsterZone.Where(c => c != null && c.IsFaceup() && c.IsCode(code)));
+                    currentNegateCardList.AddRange(Enemy.MonsterZone.Where(c => c != null && c.IsFaceup() && c.OriginalCodeRule == code));
                     return true;
                 }
             }
@@ -831,14 +827,14 @@ namespace WindBot.Game.AI.Decks
             {
                 if (Util.GetLastChainCard().IsMonster())
                 {
-                    int code = Util.GetLastChainCard().GetOriginCode();
+                    int code = Duel.CurrentChainInfo.Last().ActivateOriginalCodeRule;
                     if (code == 0) return false;
                     if (DefaultCheckWhetherCardIdIsNegated(code)) return false;
                     if (Util.GetLastChainCard().IsCode(_CardId.MaxxC) && CheckAtAdvantage() && Duel.Turn > 1)
                     {
                         return false;
                     }
-                    ClientCard graveTarget = Enemy.Graveyard.GetFirstMatchingCard(card => card.IsMonster() && card.GetOriginCode() == code);
+                    ClientCard graveTarget = Enemy.Graveyard.GetFirstMatchingCard(card => card.IsMonster() && card.OriginalCodeRule == code);
                     if (graveTarget != null)
                     {
                         if (!(Card.Location == CardLocation.SpellZone))

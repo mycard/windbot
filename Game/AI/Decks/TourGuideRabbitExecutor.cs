@@ -92,7 +92,7 @@ namespace WindBot.Game.AI.Decks
             });
             AddExecutor(ExecutorType.Activate, CardId.Guide, () => !Card.IsDisabled());
             AddExecutor(ExecutorType.Activate, CardId.Leviair, () => !Card.IsDisabled() && LeviairTarget() != null);
-            AddExecutor(ExecutorType.Activate, CardId.Leviathan, () => Card.Overlays.Count > 1 ||
+            AddExecutor(ExecutorType.Activate, CardId.Leviathan, () => Card.OverlayCount > 1 ||
                 Util.GetBestPower(Enemy) >= Card.Attack && Util.GetBestPower(Enemy) < Card.Attack + 500);
             AddExecutor(ExecutorType.Activate, CardId.Ray, () => !Util.IsTurn1OrMain2());
             AddExecutor(ExecutorType.Activate, CardId.Brionac, DefaultBrionacEffect);
@@ -155,11 +155,6 @@ namespace WindBot.Game.AI.Decks
             AddExecutor(ExecutorType.MonsterSet, CardId.Rabbit, () => !CanUseRabbit() && Bot.GetMonsterCount() == 0 && !Bot.HasInHand(CardId.Gorz));
             AddExecutor(ExecutorType.Repos, DefaultMonsterRepos);
             AddExecutor(ExecutorType.SpellSet, DefaultLimitedSpellSet);
-        }
-
-        public override bool OnSelectHand()
-        {
-            return true;
         }
 
         public override void OnNewTurn()

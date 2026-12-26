@@ -367,7 +367,7 @@ namespace WindBot.Game.AI.Decks
         /// </summary>
         public int CheckCalledbytheGrave(int id)
         {
-            if (currentNegatingIdList.Contains(id)) return 1;
+            if (currentNegatingIdList.Contains(NamedCard.GetOriginalCodeRule(id))) return 1;
             if (DefaultCheckWhetherCardIdIsNegated(id)) return 1;
             return 0;
         }
@@ -661,14 +661,6 @@ namespace WindBot.Game.AI.Decks
         {
             // TODO
             AI.SelectCard(0);
-        }
-
-        /// <summary>
-        /// go first
-        /// </summary>
-        public override bool OnSelectHand()
-        {
-            return true;
         }
 
         /// <summary>
@@ -1172,7 +1164,7 @@ namespace WindBot.Game.AI.Decks
                 // negate
                 if (Util.GetLastChainCard().IsMonster())
                 {
-                    int code = Util.GetLastChainCard().GetOriginCode();
+                    int code = Duel.CurrentChainInfo.Last().ActivateOriginalCodeRule;
                     if (code == 0) return false;
                     if (CheckCalledbytheGrave(code) > 0) return false;
                     if (Util.GetLastChainCard().IsCode(_CardId.MaxxC) && CheckAtAdvantage())
@@ -1183,7 +1175,7 @@ namespace WindBot.Game.AI.Decks
                     {
                         return false;
                     }
-                    ClientCard targetCard = Enemy.Graveyard.GetFirstMatchingCard(card => card.IsMonster() && card.IsOriginalCode(code));
+                    ClientCard targetCard = Enemy.Graveyard.GetFirstMatchingCard(card => card.IsMonster() && card.OriginalCodeRule == code);
                     if (targetCard != null)
                     {
                         if (!(Card.Location == CardLocation.SpellZone))
@@ -1199,9 +1191,9 @@ namespace WindBot.Game.AI.Decks
                 // banish target
                 foreach (ClientCard cards in Enemy.Graveyard)
                 {
-                    if (Duel.ChainTargets.Contains(cards))
+                    if (Duel.ChainTargets.Contains(cards) && cards.IsMonster())
                     {
-                        int code = cards.Id;
+                        int code = cards.OriginalCodeRule;
                         AI.SelectCard(cards);
                         currentNegatingIdList.Add(code);
                         return true;
@@ -1216,8 +1208,8 @@ namespace WindBot.Game.AI.Decks
                     {
                         enemyMonsters.Sort(CardContainer.CompareCardAttack);
                         enemyMonsters.Reverse();
-                        int code = enemyMonsters[0].Id;
-                        AI.SelectCard(code);
+                        int code = enemyMonsters[0].OriginalCodeRule;
+                        AI.SelectCard(enemyMonsters[0]);
                         currentNegatingIdList.Add(code);
                         return true;
                     }
@@ -1228,7 +1220,7 @@ namespace WindBot.Game.AI.Decks
             if (Duel.LastChainPlayer == 1) return false;
             List<ClientCard> targets = CheckDangerousCardinEnemyGrave(true);
             if (targets.Count() > 0) {
-                int code = targets[0].GetOriginCode();
+                int code = targets[0].OriginalCodeRule;
                 if (!(Card.Location == CardLocation.SpellZone))
                 {
                     SelectSTPlace(null, true);

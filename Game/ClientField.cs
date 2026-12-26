@@ -9,6 +9,7 @@ namespace WindBot.Game
 {
     public class ClientField
     {
+        internal DuelLogger Log;
         private IDictionary<int, int> _deckCardCounts;
         public bool DeckTrackingActive;
 
@@ -62,7 +63,7 @@ namespace WindBot.Game
             _deckCardCounts = new Dictionary<int, int>();
             DeckTrackingActive = true;
             foreach (NamedCard card in cards)
-                IncrementDeckCardCount(card.Id);
+                IncrementDeckCardCount(card.NonAltartCode);
         }
 
         private void IncrementDeckCardCount(int cardId)
@@ -74,22 +75,8 @@ namespace WindBot.Game
 
         private int GetTrackedDeckCount(int cardId)
         {
-            int remaining = 0;
-            bool found = false;
-            foreach (KeyValuePair<int, int> pair in _deckCardCounts)
-            {
-                NamedCard card = NamedCard.Get(pair.Key);
-                if (pair.Key != cardId && (card == null || card.Alias != cardId || !NamedCard.IsAltartAlias(card.Id, card.Alias)))
-                    continue;
-                found = true;
-                remaining += pair.Value;
-            }
-            if (!found)
-            {
-                // at most cases we don't want to log this
-                // Logger.DebugWriteLine($"GetTrackedDeckCount: cardId {cardId} not found in the deck being used.");
-            }
-            return remaining;
+            int count;
+            return _deckCardCounts.TryGetValue(cardId, out count) ? count : 0;
         }
 
         internal void TrackAddToDeck(int cardId)
@@ -99,10 +86,11 @@ namespace WindBot.Game
 
             if (cardId == 0)
             {
+                Log?.Event("error", "Deck tracking: an unknown card entered the deck.");
                 Logger.WriteErrorLine("Deck tracking: an unknown card entered the deck.");
                 return;
             }
-            IncrementDeckCardCount(cardId);
+            IncrementDeckCardCount(NamedCard.GetNonAltartCode(cardId));
         }
 
         internal void TrackRemoveFromDeck(int cardId)
@@ -110,7 +98,8 @@ namespace WindBot.Game
             if (!DeckTrackingActive || _deckCardCounts == null)
                 return;
 
-            int count = 0;
+            cardId = NamedCard.GetNonAltartCode(cardId);
+            int count;
             if (cardId != 0 && _deckCardCounts.TryGetValue(cardId, out count) && count > 0)
             {
                 _deckCardCounts[cardId] = count - 1;
@@ -119,6 +108,7 @@ namespace WindBot.Game
 
             // No currently OCG card moves a card directly from one player's Deck to another zone hidden to that player,
             // so an unknown or untracked departure indicates a protocol parsing or state-sync error.
+            Log?.Event("error", "Deck tracking: an unknown or untracked card left the deck.");
             Logger.WriteErrorLine("Deck tracking: an unknown or untracked card left the deck.");
         }
 
@@ -132,6 +122,7 @@ namespace WindBot.Game
             {
                 if (card == null || card.Id == 0)
                 {
+                    Log?.Event("error", "Deck tracking: an unknown card was found while replacing the deck.");
                     Logger.WriteErrorLine("Deck tracking: an unknown card was found while replacing the deck.");
                     continue;
                 }
@@ -148,6 +139,7 @@ namespace WindBot.Game
             if (trackedCount == actualCount)
                 return;
 
+            Log?.Event("error", "Deck tracking count mismatch: tracked=" + trackedCount + ", actual=" + actualCount + ".");
             Logger.WriteErrorLine("Deck tracking count mismatch: tracked=" + trackedCount + ", actual=" + actualCount + ".");
         }
 
@@ -156,9 +148,10 @@ namespace WindBot.Game
             if (_deckCardCounts != null && DeckTrackingActive) return true;
             if (_deckCardCounts != null)
             {
-                Logger.DebugWriteLine("Deck contents cannot be queried while this bot's deck is inactive in a tag duel.");
+                Log?.Event("warning", new { code = "INACTIVE_TAG_DECK" });
                 return false;
             }
+            Log?.Event("error", "Deck contents cannot be queried because the opponent's deck is hidden to AI.");
             Logger.WriteErrorLine("Deck contents cannot be queried because the opponent's deck is hidden to AI.");
             return false;
         }
@@ -302,16 +295,28 @@ namespace WindBot.Game
             return SpellZone[5];
         }
 
+        public bool HasInDeckByOriginalCodeRule(int originalCodeRule)
+        {
+            return GetCardCountInDeckByOriginalCodeRule(originalCodeRule) > 0;
+        }
+
+        public int GetCardCountInDeckByOriginalCodeRule(int originalCodeRule)
+        {
+            if (originalCodeRule <= 0 || !CanQueryDeck()) return 0;
+            return _deckCardCounts.Where(pair => pair.Value > 0 && NamedCard.GetOriginalCodeRule(pair.Key) == originalCodeRule)
+                .Sum(pair => pair.Value);
+        }
+
         public bool HasInDeck(int cardId)
         {
             if (!CanQueryDeck()) return false;
-            return GetTrackedDeckCount(cardId) > 0;
+            return GetTrackedDeckCount(NamedCard.GetNonAltartCode(cardId)) > 0;
         }
 
         public bool HasInDeck(params int[] cardIds)
         {
             if (!CanQueryDeck()) return false;
-            return cardIds.Any(id => GetTrackedDeckCount(id) > 0);
+            return cardIds.Any(id => GetTrackedDeckCount(NamedCard.GetNonAltartCode(id)) > 0);
         }
 
         public bool HasInHand(int cardId)
@@ -496,13 +501,13 @@ namespace WindBot.Game
         public int GetCardCountInDeck(int cardId)
         {
             if (!CanQueryDeck()) return 0;
-            return GetTrackedDeckCount(cardId);
+            return GetTrackedDeckCount(NamedCard.GetNonAltartCode(cardId));
         }
 
         public int GetCardCountInDeck(IList<int> cardIds)
         {
             if (!CanQueryDeck()) return 0;
-            return cardIds.Sum(id => GetTrackedDeckCount(id));
+            return cardIds.Select(NamedCard.GetNonAltartCode).Distinct().Sum(GetTrackedDeckCount);
         }
 
         private static int GetCount(IEnumerable<ClientCard> cards)

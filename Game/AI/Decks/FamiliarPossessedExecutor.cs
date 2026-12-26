@@ -19,10 +19,10 @@ namespace WindBot.Game.AI.Decks
             public const int GrenMajuDaEizo = 36584821;
             public const int MaxxC = 23434538;
 
-            public const int Aussa = 31887906;
-            public const int Eria = 68881650;
-            public const int Wynn = 31764354;
-            public const int Hiita = 4376659;
+            public const int Aussa = 31887905;
+            public const int Eria = 68881649;
+            public const int Wynn = 31764353;
+            public const int Hiita = 4376658;
             public const int Lyna = 40542825;
             public const int Awakening = 62256492;
             public const int Unpossessed = 25704359;
@@ -126,7 +126,7 @@ namespace WindBot.Game.AI.Decks
             AddExecutor(ExecutorType.Activate, CardId.MetalSnake, MetalSnakesp);
             AddExecutor(ExecutorType.Activate, CardId.MetalSnake, MetalSnakeeff);
             //spell
-            AddExecutor(ExecutorType.Activate, CardId.Crackdown, Crackdowneff);
+            AddExecutor(ExecutorType.Activate, CardId.Crackdown, () => DefaultCrackdown(onlyWhenAttacked: true));
             AddExecutor(ExecutorType.Activate, CardId.Scapegoat, DefaultScapegoat);
             AddExecutor(ExecutorType.SpSummon, CardId.BorreloadDragon, BorreloadDragonSummon);
             AddExecutor(ExecutorType.SpSummon, CardId.BirrelswordDragon, BorrelSummon);
@@ -221,13 +221,6 @@ namespace WindBot.Game.AI.Decks
             SelectSTPlace(Card, true);
             AI.SelectOption(1);
             return true;
-        }
-
-        private bool Crackdowneff()
-        {
-            if (Util.GetOneEnemyBetterThanMyBest(true, true) != null && Bot.UnderAttack)
-                AI.SelectCard(Util.GetOneEnemyBetterThanMyBest(true, true));
-            return Util.GetOneEnemyBetterThanMyBest(true, true) != null && Bot.UnderAttack;
         }
 
         private bool SkillDrainEffect()
@@ -549,10 +542,6 @@ namespace WindBot.Game.AI.Decks
                 if (attacker.IsCode(CardId.BirrelswordDragon, CardId.BorreloadDragon)) return attacker;
             }
             return null;
-        }
-        public override bool OnSelectHand()
-        {
-            return true;
         }
     }
 }

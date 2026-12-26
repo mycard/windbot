@@ -12,7 +12,9 @@ Wind[Bb]ot.exe
 cards.cdb
 pm2.json
 .log.*
+/Logs/
 mono_crash.*.json
+__pycache__/
 
 # Build results
 

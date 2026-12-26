@@ -21,7 +21,7 @@ namespace WindBot.Game.AI.Decks
             public const int CrusadiaArboria = 91646304;
             public const int AshBlossomJoyousSpring = 14558127;
             public const int MechaPhantomBeastOLion = 72291078;
-            public const int MechaPhantomBeastOLionToken = 72291079;
+            public const int MechaPhantomBeastToken = 31533705;
             public const int MaxxC = 23434538;
             public const int MagiciansSouls = 97631303;
 
@@ -112,12 +112,6 @@ namespace WindBot.Game.AI.Decks
 
         private bool BeastOLionUsed = false;
         private bool RedEyesFusionUsed = false;
-        public override bool OnSelectHand()
-        {
-            // go first
-            return true;
-        }
-
         public override void OnNewTurn()
         {
             BeastOLionUsed = false;
@@ -277,9 +271,9 @@ namespace WindBot.Game.AI.Decks
 
         private bool LinkSpiderSummon()
         {
-            if (!Bot.HasInMonstersZone(CardId.MechaPhantomBeastOLionToken))
+            if (!Bot.HasInMonstersZone(CardId.MechaPhantomBeastToken))
                 return false;
-            AI.SelectMaterials(CardId.MechaPhantomBeastOLionToken);
+            AI.SelectMaterials(CardId.MechaPhantomBeastToken);
             return true;
         }
 
@@ -479,7 +473,7 @@ namespace WindBot.Game.AI.Decks
                 CardId.MechaPhantomBeastOLion,
                 CardId.AshBlossomJoyousSpring,
                 CardId.SeaMonsterofTheseus,
-                CardId.MechaPhantomBeastOLionToken,
+                CardId.MechaPhantomBeastToken,
                 CardId.DarkMagician,
                 CardId.ImdukTheWorldChaliceDragon,
                 CardId.Sangan,

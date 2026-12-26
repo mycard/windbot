@@ -1,3 +1,4 @@
+using YGOSharp.OCGWrapper;
 using YGOSharp.OCGWrapper.Enums;
 using System.Collections.Generic;
 using WindBot;
@@ -1521,9 +1522,9 @@ namespace WindBot.Game.AI.Decks
             {
                 if (Util.GetLastChainCard().IsMonster())
                 {
-                    int code = Util.GetLastChainCard().GetOriginCode();
-                    if (CheckWhetherNegated(code)) return false;
-                    ClientCard target = Enemy.Graveyard.GetFirstMatchingCard(c => c.GetOriginCode() == code);
+                    int code = Duel.CurrentChainInfo.Last().ActivateOriginalCodeRule;
+                    if (code == 0 || CheckWhetherNegated(code)) return false;
+                    ClientCard target = Enemy.Graveyard.GetFirstMatchingCard(c => c.IsMonster() && c.OriginalCodeRule == code);
                     if (target != null)
                     {
                         currentNegatingIdList.Add(code);
@@ -1606,12 +1607,6 @@ namespace WindBot.Game.AI.Decks
             return false;
         }
 
-        public override bool OnSelectHand()
-        {
-            // go first
-            return true;
-        }
-
         public override void OnNewTurn()
         {
             NormalSummoned = false;
@@ -1656,7 +1651,7 @@ namespace WindBot.Game.AI.Decks
 
         public bool CheckWhetherNegated(int cardId)
         {
-            return DefaultCheckWhetherCardIdIsNegated(cardId) || currentNegatingIdList.Contains(cardId);
+            return DefaultCheckWhetherCardIdIsNegated(cardId) || currentNegatingIdList.Contains(NamedCard.GetOriginalCodeRule(cardId));
         }
 
         public override BattlePhaseAction OnSelectAttackTarget(ClientCard attacker, IList<ClientCard> defenders)

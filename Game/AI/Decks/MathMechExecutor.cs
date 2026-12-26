@@ -20,7 +20,7 @@ namespace WindBot.Game.AI.Decks
             public const int Equation = 14025912;
             public const int Superfactorial = 87804365;
             public const int Desires = 35261759;
-            public const int Duster = 18144507;
+            public const int Duster = 18144506;
             public const int Raigeki = 12580477;
             public const int Cosmic = 8267140;
             public const int Strike = 40605147;
@@ -85,11 +85,6 @@ namespace WindBot.Game.AI.Decks
             !Bot.HasInMonstersZone(CardId.FinalSigma, notDisabled: true, faceUp: true);
         private bool HasExtraZoneForFinalSigma => (Util.GetBotAvailZonesFromExtraDeck(CardType.Synchro) & Zones.ExtraMonsterZones) != 0;
         private bool CanSummonTranscode => CanLinkClimb && Bot.HasInMonstersZone(CardId.Splash) && !Bot.HasInMonstersZone(CardId.Transcode);
-
-        public override bool OnSelectHand()
-        {
-            return true;
-        }
 
         private static readonly int[] Names = { CardId.Diameter, CardId.Circular, CardId.Sigma, CardId.Addition, CardId.Subtraction, CardId.Nabla, CardId.Multiplication };
         private bool _searched;

@@ -1065,7 +1065,7 @@ namespace WindBot.Game.AI.Decks
                             List<ClientCard> faceDownMonsters = botMonsters.Where(card => card.IsFacedown()).ToList();
                             banishList.AddRange(faceDownMonsters);
                             List<ClientCard> dumpMainMonsterList = botMonsters.Where(card => !banishList.Contains(card)
-                                && Bot.HasInDeck(card.GetNonAltartCode())).ToList();
+                                && Bot.HasInDeck(card.Id)).ToList();
                             dumpMainMonsterList.Sort(CardContainer.CompareCardAttack);
                             banishList.AddRange(dumpMainMonsterList);
                             // spells
@@ -1086,11 +1086,6 @@ namespace WindBot.Game.AI.Decks
             }
 
             return base.OnSelectCard(cards, min, max, hint, cancelable);
-        }
-
-        public override bool OnSelectHand()
-        {
-            return true;
         }
 
         public override int OnSelectOption(IList<int> options)
@@ -2829,7 +2824,7 @@ namespace WindBot.Game.AI.Decks
             foreach (ClientCard card in Bot.Hand)
             {
                 bool setFlag = false;
-                switch (Card.Id)
+                switch (card.Id)
                 {
                     case CardId.Terraforming:
                         setFlag |= Bot.HasInDeck(CardId.TreasuresOfTheKings) && DefaultCheckWhetherBotCanSearch();
